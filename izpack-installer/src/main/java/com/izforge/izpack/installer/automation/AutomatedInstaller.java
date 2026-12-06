@@ -92,9 +92,9 @@ public class AutomatedInstaller implements InstallerBase
      * @param uninstallDataWriter the uninstallation data writer
      * @param housekeeper         the house-keeper
      */
-    public AutomatedInstaller(AutomatedPanels panels, AutomatedInstallData installData, Locales locales,
-                              RequirementsChecker requirements, UninstallDataWriter uninstallDataWriter,
-                              Housekeeper housekeeper)
+    public AutomatedInstaller(AutomatedPanels panels, AutomatedInstallData installData,
+            Locales locales, RequirementsChecker requirements,
+            UninstallDataWriter uninstallDataWriter, Housekeeper housekeeper)
     {
         this.panels = panels;
         this.installData = installData;
@@ -122,7 +122,8 @@ public class AutomatedInstaller implements InstallerBase
             }
             catch (Exception e)
             {
-                System.out.println(installData.getMessages().get("AutomatedInstaller.permissionError"));
+                System.out.println(
+                        installData.getMessages().get("AutomatedInstaller.permissionError"));
             }
             System.exit(0);
         }
@@ -168,7 +169,8 @@ public class AutomatedInstaller implements InstallerBase
                 List<IXMLElement> panelRoots = installationRecord.getChildren();
                 for (IXMLElement panelRoot : panelRoots)
                 {
-                    String panelId = panelRoot.getAttribute(AutomatedInstallData.AUTOINSTALL_PANELROOT_ATTR_ID);
+                    String panelId = panelRoot
+                            .getAttribute(AutomatedInstallData.AUTOINSTALL_PANELROOT_ATTR_ID);
                     for (AutomatedPanelView panelView : panels.getPanelViews())
                     {
                         if (panelView.getPanelId().equals(panelId))
@@ -185,7 +187,6 @@ public class AutomatedInstaller implements InstallerBase
             }
             else
             {
-                //List<AutomatedPanelView> panelViews = panels.getPanelViews();
                 while (panels.hasNext())
                 {
                     success = panels.next();
@@ -230,8 +231,8 @@ public class AutomatedInstaller implements InstallerBase
                 System.out.println("[ There are file operations pending after reboot ]");
                 switch (installData.getInfo().getRebootAction())
                 {
-                    case Info.REBOOT_ACTION_ALWAYS:
-                        reboot = true;
+                case Info.REBOOT_ACTION_ALWAYS:
+                    reboot = true;
                 }
                 if (reboot)
                 {
@@ -257,8 +258,12 @@ public class AutomatedInstaller implements InstallerBase
         {
             // Initialises the parser
             // TODO: Create an XSD for auto-install files and activate validation here
-            XMLParser parser = new XMLParser(false);
-            InputStream xsl = getClass().getResourceAsStream("/resources/AutomatedInstallation.xsl");
+            // The automated installation file is supplied by the operator, so XInclude is
+            // disabled here to stop an xi:include from reading local files or reaching network
+            // hosts.
+            XMLParser parser = new XMLParser(false, false);
+            InputStream xsl = getClass()
+                    .getResourceAsStream("/resources/AutomatedInstallation.xsl");
             if (xsl == null)
             {
                 rtn = parser.parse(in, input.getAbsolutePath());
