@@ -93,7 +93,6 @@ public class XMLParser implements IXMLParser
     private final LineNumberFilter filter;
     private String parsedItem;
 
-
     public XMLParser()
     {
         this(true);
@@ -101,26 +100,52 @@ public class XMLParser implements IXMLParser
 
     public XMLParser(boolean validating)
     {
-        this(validating, null);
+        this(validating, (StreamSource[]) null);
     }
 
     public XMLParser(boolean validating, StreamSource[] schemaSources)
+    {
+        this(validating, schemaSources, true);
+    }
+
+    /**
+     * Builds a parser with XInclude processing turned off.
+     * <p>
+     * Use this when the XML comes from outside the installer package, for example an operator
+     * supplied automated installation file. With XInclude disabled an xi:include element in that
+     * file cannot be used to read local files or reach network resources.
+     *
+     * @param validating    whether schema validation is requested
+     * @param xIncludeAware whether xi:include directives are resolved
+     */
+    public XMLParser(boolean validating, boolean xIncludeAware)
+    {
+        this(validating, null, xIncludeAware);
+    }
+
+    public XMLParser(boolean validating, StreamSource[] schemaSources, boolean xIncludeAware)
     {
         try
         {
             SAXParserFactory saxParserFactory = XMLAccess.saxParserFactory();
             saxParserFactory.setValidating(false); // we don't use DTD
             saxParserFactory.setNamespaceAware(true);
-            saxParserFactory.setXIncludeAware(true);
+            saxParserFactory.setXIncludeAware(xIncludeAware);
 
             if (validating && (schemaSources != null && schemaSources.length > 0))
             {
-                SchemaFactory schemaFactory = SchemaFactory.newInstance(XMLConstants.W3C_XML_SCHEMA_NS_URI);
+                SchemaFactory schemaFactory = SchemaFactory
+                        .newInstance(XMLConstants.W3C_XML_SCHEMA_NS_URI);
                 saxParserFactory.setSchema(schemaFactory.newSchema(schemaSources));
             }
 
-            saxParserFactory.setFeature("http://apache.org/xml/features/xinclude/fixup-base-uris", false);
-            saxParserFactory.setFeature("http://apache.org/xml/features/xinclude/fixup-language", false);
+            if (xIncludeAware)
+            {
+                saxParserFactory.setFeature(
+                        "http://apache.org/xml/features/xinclude/fixup-base-uris", false);
+                saxParserFactory.setFeature(
+                        "http://apache.org/xml/features/xinclude/fixup-language", false);
+            }
 
             SAXParser parser = saxParserFactory.newSAXParser();
             if (validating && (schemaSources == null || schemaSources.length == 0))
@@ -141,7 +166,8 @@ public class XMLParser implements IXMLParser
 
     private IXMLElement searchFirstElement(DOMResult domResult)
     {
-        for (Node child = domResult.getNode().getFirstChild(); child != null; child = child.getNextSibling())
+        for (Node child = domResult.getNode().getFirstChild(); child != null; child = child
+                .getNextSibling())
         {
             if (child.getNodeType() == Node.ELEMENT_NODE)
             {
@@ -187,7 +213,8 @@ public class XMLParser implements IXMLParser
             if (e.getLocator() == null && filter.getDocumentLocator() != null)
             {
                 Locator locator = filter.getDocumentLocator();
-                extraInfos += " at line " + locator.getLineNumber() + ", column " + locator.getColumnNumber();
+                extraInfos += " at line " + locator.getLineNumber() + ", column "
+                        + locator.getColumnNumber();
             }
             if (extraInfos != null)
             {
@@ -253,7 +280,8 @@ public class XMLParser implements IXMLParser
         }
     }
 
-    public static class FilterErrorHandler implements ErrorHandler {
+    public static class FilterErrorHandler implements ErrorHandler
+    {
         @Override
         public void warning(SAXParseException e) throws SAXException
         {
@@ -274,8 +302,8 @@ public class XMLParser implements IXMLParser
 
         private String prepareMessage(SAXParseException e)
         {
-            return e.getSystemId() + " (Line " + e.getLineNumber() + ", Column " + e.getColumnNumber() + ") " +
-                    e.getMessage();
+            return e.getSystemId() + " (Line " + e.getLineNumber() + ", Column "
+                    + e.getColumnNumber() + ") " + e.getMessage();
         }
     }
 }
