@@ -1,5 +1,5 @@
 /*
- * IzPack - Copyright 2026 Julien Ponge, All Rights Reserved.
+ * IzPack - Copyright 2026-2027 Julien Ponge, All Rights Reserved.
  *
  * http://izpack.org/
  * http://izpack.codehaus.org/
