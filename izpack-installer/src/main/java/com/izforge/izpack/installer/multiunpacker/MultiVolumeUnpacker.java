@@ -46,9 +46,6 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.ObjectInputStream;
-import java.net.URI;
-import java.net.URISyntaxException;
-import java.security.CodeSource;
 import java.util.List;
 import java.util.logging.Logger;
 
@@ -173,7 +170,8 @@ public class MultiVolumeUnpacker extends UnpackerBase
         FileUnpacker unpacker;
         if (pack.isLoose())
         {
-            unpacker = new LooseFileUnpacker(cancellable, queue, getPrompt());
+            unpacker = new LooseFileUnpacker(cancellable, queue, getPrompt(),
+                    getInstallData().getMediaPath());
         }
         else
         {
@@ -214,33 +212,7 @@ public class MultiVolumeUnpacker extends UnpackerBase
      */
     private String getDefaultMediaPath()
     {
-        String result = null;
-        try
-        {
-            CodeSource codeSource = getClass().getProtectionDomain().getCodeSource();
-            if (codeSource != null)
-            {
-                URI uri = codeSource.getLocation().toURI();
-                if ("file".equals(uri.getScheme()))
-                {
-                    File dir = new File(uri.getSchemeSpecificPart()).getAbsoluteFile();
-                    if (dir.getName().endsWith(".jar"))
-                    {
-                        dir = dir.getParentFile();
-                    }
-                    result = dir.getPath();
-                }
-            }
-        }
-        catch (URISyntaxException exception)
-        {
-            // ignore
-        }
-        if (result == null)
-        {
-            result = System.getProperty("user.dir");
-        }
-        return result;
+        return InstallerLocation.getDirectory().getPath();
     }
 
 }

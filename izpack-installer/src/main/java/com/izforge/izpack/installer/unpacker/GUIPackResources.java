@@ -45,7 +45,7 @@ public class GUIPackResources extends AbstractPackResources
 
         InstallData installData = getInstallData();
         String baseName = installData.getInfo().getInstallerBase();
-        File installerDir = new File(baseName).getParentFile();
+        File installerDir = getInstallerDirectory();
 
         baseName = baseName.substring(baseName.lastIndexOf(baseName.contains("\\") ? '\\' :'/') + 1);
         String packFileName = baseName + ".pack-" + name + ".jar";
