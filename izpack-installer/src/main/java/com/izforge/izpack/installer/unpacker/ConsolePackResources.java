@@ -59,7 +59,7 @@ public class ConsolePackResources extends AbstractPackResources
 
         InstallData installData = getInstallData();
         String baseName = installData.getInfo().getInstallerBase();
-        File installerDir = new File(baseName).getParentFile();
+        File installerDir = getInstallerDirectory();
 
         if (baseName.contains("/"))
             baseName = baseName.substring(baseName.lastIndexOf('/'));

@@ -744,7 +744,8 @@ public abstract class UnpackerBase implements IUnpacker {
         PackCompression compressionFormat = getInstallData().getInfo().getCompressionFormat();
         FileUnpacker unpacker;
         if (pack.isLoose()) {
-            unpacker = new LooseFileUnpacker(cancellable, queue, prompt);
+            unpacker = new LooseFileUnpacker(cancellable, queue, prompt,
+                    installData.getMediaPath());
         } else if (file.isPack200Jar()) {
             unpacker = new Pack200FileUnpacker(cancellable, resources, queue);
         } else if (compressionFormat != PackCompression.DEFAULT) {
