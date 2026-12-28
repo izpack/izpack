@@ -33,11 +33,11 @@ import javax.swing.ImageIcon;
 
 import org.apache.commons.io.Charsets;
 import org.apache.commons.io.IOUtils;
+import org.apache.commons.io.serialization.ValidatingObjectInputStream;
 
 import com.izforge.izpack.api.exception.ResourceException;
 import com.izforge.izpack.api.exception.ResourceNotFoundException;
 import com.izforge.izpack.api.resource.Resources;
-
 
 /**
  * Abstract implementation of {@link Resources}.
@@ -51,7 +51,6 @@ public abstract class AbstractResources implements Resources
      * The class loader.
      */
     private final ClassLoader loader;
-
 
     /**
      * Constructs an {@code AbstractResources} using the default class loader.
@@ -177,21 +176,22 @@ public abstract class AbstractResources implements Resources
     public Object getObject(String name) throws ResourceException, ResourceNotFoundException
     {
         Object result;
-        InputStream in = getInputStream(name);
-        ObjectInputStream objectIn = null;
-        try
+        try (InputStream in = getInputStream(name);
+                ValidatingObjectInputStream objectIn = ValidatingObjectInputStream.builder()
+                        .setInputStream(in).get())
         {
-            objectIn = new ObjectInputStream(in);
+            // only accept the following classes for deserialization; everything else is denied by
+            // default
+            objectIn.accept("com.izforge.izpack.api.data.*", "com.izforge.izpack.api.handler.*",
+                    "com.izforge.izpack.api.rules.*", "com.izforge.izpack.core.data.*",
+                    "com.izforge.izpack.core.variable.*", "com.izforge.izpack.core.rules.*",
+                    "com.izforge.izpack.core.rules.logic.*",
+                    "com.izforge.izpack.core.rules.process.*", "java.lang.*", "java.util.*");
             result = objectIn.readObject();
         }
         catch (Exception exception)
         {
             throw new ResourceException("Failed to read resource: " + name, exception);
-        }
-        finally
-        {
-            IOUtils.closeQuietly(objectIn);
-            IOUtils.closeQuietly(in);
         }
         return result;
     }
@@ -232,12 +232,15 @@ public abstract class AbstractResources implements Resources
         }
 
         // must use ImageIO to support BMP files
-        try {
-			Image image = ImageIO.read(result);
-			return new ImageIcon(image);
+        try
+        {
+            Image image = ImageIO.read(result);
+            return new ImageIcon(image);
         }
-        catch (IOException ex) {
-            StringBuilder message = new StringBuilder("Image icon resource not available from url: ");
+        catch (IOException ex)
+        {
+            StringBuilder message = new StringBuilder(
+                    "Image icon resource not available from url: ");
             message.append(result);
             throw new ResourceNotFoundException(message.toString());
         }
