@@ -59,10 +59,9 @@ public class ConsolePackResources extends AbstractPackResources
 
         InstallData installData = getInstallData();
         String baseName = installData.getInfo().getInstallerBase();
-        File installerDir = new File(baseName).getParentFile();
+        File installerDir = getInstallerDirectory();
 
-        if (baseName.contains("/"))
-            baseName = baseName.substring(baseName.lastIndexOf('/'));
+        if (baseName.contains("/")) baseName = baseName.substring(baseName.lastIndexOf('/'));
 
         String packFileName = baseName + ".pack-" + name + ".jar";
 
@@ -75,8 +74,9 @@ public class ConsolePackResources extends AbstractPackResources
         else
         {
             String packURL = webDirURL + "/" + packFileName.replace(" ", "%20");
-            String tempFolder = IoHelper.translatePath(installData.getInfo().getUninstallerPath()
-                    + WEB_TEMP_SUB_PATH, installData.getVariables());
+            String tempFolder = IoHelper.translatePath(
+                    installData.getInfo().getUninstallerPath() + WEB_TEMP_SUB_PATH,
+                    installData.getVariables());
             File tempDir = new File(tempFolder);
             tempDir.mkdirs();
 

@@ -31,8 +31,9 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.logging.Logger;
-
 
 /**
  * An unpacker for {@link Pack#loose loose} pack files.
@@ -48,6 +49,11 @@ public class LooseFileUnpacker extends FileUnpacker
     private final Prompt prompt;
 
     /**
+     * The directory of the installation media. May be {@code null}
+     */
+    private final String mediaPath;
+
+    /**
      * The logger.
      */
     private static final Logger logger = Logger.getLogger(LooseFileUnpacker.class.getName());
@@ -61,8 +67,23 @@ public class LooseFileUnpacker extends FileUnpacker
      */
     public LooseFileUnpacker(Cancellable cancellable, FileQueue queue, Prompt prompt)
     {
+        this(cancellable, queue, prompt, null);
+    }
+
+    /**
+     * Constructs a <tt>LooseFileUnpacker</tt>.
+     *
+     * @param cancellable determines if unpacking should be cancelled
+     * @param queue       the file queue. May be {@code null}
+     * @param prompt      the prompt to warn of missing files
+     * @param mediaPath   the directory of the installation media. May be {@code null}
+     */
+    public LooseFileUnpacker(Cancellable cancellable, FileQueue queue, Prompt prompt,
+            String mediaPath)
+    {
         super(cancellable, queue);
         this.prompt = prompt;
+        this.mediaPath = mediaPath;
     }
 
     /**
@@ -78,32 +99,20 @@ public class LooseFileUnpacker extends FileUnpacker
     public void unpack(PackFile file, InputStream packInputStream, File target)
             throws IOException, InstallerException
     {
-        // Old way of doing the job by using the (absolute) sourcepath.
-        // Since this is very likely to fail and does not conform to the documentation prefer using relative
-        // path's
-
-        File resolvedFile = file.getFile();
-        if (!resolvedFile.exists())
-        {
-            // If provided, try finding the file in 'looseFilesDir', otherwise
-            // fallback to 'user.dir' which is likely (depends on launcher type)
-            // the current directory of the executable or jar-file...
-
-            final String looseFilesDir = System.getProperty("looseFilesDir", System.getProperty("user.dir"));
-            final File parent = new File(looseFilesDir);
-            resolvedFile = new File(parent, file.getRelativeSourcePath());
-        }
-        if (resolvedFile.exists())
+        // loose files are delivered with the installer, laid out by their relative path
+        File resolvedFile = findDeliveredFile(file.getRelativeSourcePath());
+        if (resolvedFile != null)
         {
             InputStream stream = null;
             try
             {
                 stream = new FileInputStream(resolvedFile);
-                // may have a different length & last modified than we had at compile time, therefore we have to
+                // may have a different length & last modified than we had at compile time,
+                // therefore we have to
                 // build a new PackFile for the copy process...
-                file = new PackFile(resolvedFile.getParentFile(), resolvedFile, file.getTargetPath(),
-                                    file.osConstraints(), file.override(), file.overrideRenameTo(),
-                                    file.blockable(), file.getAdditionals());
+                file = new PackFile(resolvedFile.getParentFile(), resolvedFile,
+                        file.getTargetPath(), file.osConstraints(), file.override(),
+                        file.overrideRenameTo(), file.blockable(), file.getAdditionals());
 
                 copy(file, stream, target);
             }
@@ -115,10 +124,9 @@ public class LooseFileUnpacker extends FileUnpacker
             {
                 try
                 {
-                    if (stream != null)
-                        stream.close();
+                    if (stream != null) stream.close();
                 }
-                catch(IOException e)
+                catch (IOException e)
                 {
                     logger.warning("Error when closing stream: " + e);
                 }
@@ -127,12 +135,65 @@ public class LooseFileUnpacker extends FileUnpacker
         else
         {
             // file not found. Since this file was loosely bundled, continue with the installation.
-            logger.warning("Could not find loosely bundled file: " + file.getRelativeSourcePath());
-            if (prompt.confirm(Prompt.Type.WARNING, "File not found", "Could not find loosely bundled file: "
-                    + file.getRelativeSourcePath(), Prompt.Options.OK_CANCEL) == Prompt.Option.OK)
+            String name = file.getRelativeSourcePath() != null ? file.getRelativeSourcePath()
+                    : file.getTargetPath();
+            logger.warning("Could not find loosely bundled file: " + name);
+            if (prompt.confirm(Prompt.Type.WARNING, "File not found",
+                    "Could not find loosely bundled file: " + name,
+                    Prompt.Options.OK_CANCEL) == Prompt.Option.OK)
             {
                 throw new InstallerException("Installation cancelled");
             }
         }
+    }
+
+    /**
+     * Finds a file that was delivered with the installer.
+     *
+     * @param relativePath the path of the file relative to the base directory of the compilation.
+     *                     May be {@code null}
+     * @return the file, or {@code null} if it is in none of the directories
+     */
+    private File findDeliveredFile(String relativePath)
+    {
+        if (relativePath != null)
+        {
+            for (File directory : getDirectories())
+            {
+                File file = new File(directory, relativePath);
+                if (file.exists())
+                {
+                    return file;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Returns the directories to search for loose files.
+     *
+     * @return the directory given by the system property <em>looseFilesDir</em>. If there is none,
+     *         the directory of the installation media, the directory of the installer and the
+     *         current directory, in this order
+     */
+    private List<File> getDirectories()
+    {
+        List<File> directories = new ArrayList<>();
+        String looseFilesDir = System.getProperty("looseFilesDir");
+        if (looseFilesDir != null)
+        {
+            directories.add(new File(looseFilesDir));
+        }
+        else
+        {
+            if (mediaPath != null && !mediaPath.isEmpty())
+            {
+                directories.add(new File(mediaPath));
+            }
+            directories.add(InstallerLocation.getDirectory());
+            directories.add(new File(System.getProperty("user.dir")));
+        }
+        return directories;
     }
 }

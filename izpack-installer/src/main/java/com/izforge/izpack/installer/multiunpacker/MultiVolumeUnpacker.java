@@ -46,12 +46,8 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.ObjectInputStream;
-import java.net.URI;
-import java.net.URISyntaxException;
-import java.security.CodeSource;
 import java.util.List;
 import java.util.logging.Logger;
-
 
 /**
  * Unpacker class for a multi volume installation.
@@ -98,19 +94,20 @@ public class MultiVolumeUnpacker extends UnpackerBase
      * @param matcher             the platform-model matcher
      */
     public MultiVolumeUnpacker(InstallData installData, PackResources resources, RulesEngine rules,
-                               VariableSubstitutor variableSubstitutor, UninstallData uninstallData,
-                               FileQueueFactory queue, Housekeeper housekeeper, InstallerListeners listeners,
-                               Prompt prompt, VolumeLocator locator, PlatformModelMatcher matcher)
+            VariableSubstitutor variableSubstitutor, UninstallData uninstallData,
+            FileQueueFactory queue, Housekeeper housekeeper, InstallerListeners listeners,
+            Prompt prompt, VolumeLocator locator, PlatformModelMatcher matcher)
     {
-        super(installData, resources, rules, variableSubstitutor, uninstallData, queue, housekeeper, listeners,
-              prompt, matcher);
+        super(installData, resources, rules, variableSubstitutor, uninstallData, queue, housekeeper,
+                listeners, prompt, matcher);
         this.locator = locator;
     }
 
     /**
      * Invoked prior to unpacking.
      * <p/>
-     * This notifies the {@link ProgressListener}, and any registered {@link InstallerListener listeners}.
+     * This notifies the {@link ProgressListener}, and any registered {@link InstallerListener
+     * listeners}.
      *
      * @param packs the packs to unpack
      * @throws IzPackException for any error
@@ -129,7 +126,8 @@ public class MultiVolumeUnpacker extends UnpackerBase
             objectIn = new ObjectInputStream(in);
             int volumeCount = objectIn.readInt();
             String volumeName = objectIn.readUTF();
-            logger.fine("Reading from " + volumeCount + " volumes with basename " + volumeName + " ");
+            logger.fine(
+                    "Reading from " + volumeCount + " volumes with basename " + volumeName + " ");
 
             String mediaPath = getInstallData().getMediaPath();
             if ((mediaPath == null) || (mediaPath.length() == 0))
@@ -167,13 +165,14 @@ public class MultiVolumeUnpacker extends UnpackerBase
      * @throws InstallerException for any installer error
      */
     @Override
-    protected FileUnpacker createFileUnpacker(PackFile file, Pack pack, FileQueue queue, Cancellable cancellable)
-            throws InstallerException
+    protected FileUnpacker createFileUnpacker(PackFile file, Pack pack, FileQueue queue,
+            Cancellable cancellable) throws InstallerException
     {
         FileUnpacker unpacker;
         if (pack.isLoose())
         {
-            unpacker = new LooseFileUnpacker(cancellable, queue, getPrompt());
+            unpacker = new LooseFileUnpacker(cancellable, queue, getPrompt(),
+                    getInstallData().getMediaPath());
         }
         else
         {
@@ -206,7 +205,7 @@ public class MultiVolumeUnpacker extends UnpackerBase
      * <p/>
      * This returns:
      * <ul>
-     * <li>the directory the installer is located in; or </li>
+     * <li>the directory the installer is located in; or</li>
      * <li>the user directory, if the installer location can't be determined</li>
      * </ul>
      *
@@ -214,33 +213,7 @@ public class MultiVolumeUnpacker extends UnpackerBase
      */
     private String getDefaultMediaPath()
     {
-        String result = null;
-        try
-        {
-            CodeSource codeSource = getClass().getProtectionDomain().getCodeSource();
-            if (codeSource != null)
-            {
-                URI uri = codeSource.getLocation().toURI();
-                if ("file".equals(uri.getScheme()))
-                {
-                    File dir = new File(uri.getSchemeSpecificPart()).getAbsoluteFile();
-                    if (dir.getName().endsWith(".jar"))
-                    {
-                        dir = dir.getParentFile();
-                    }
-                    result = dir.getPath();
-                }
-            }
-        }
-        catch (URISyntaxException exception)
-        {
-            // ignore
-        }
-        if (result == null)
-        {
-            result = System.getProperty("user.dir");
-        }
-        return result;
+        return InstallerLocation.getDirectory().getPath();
     }
 
 }
