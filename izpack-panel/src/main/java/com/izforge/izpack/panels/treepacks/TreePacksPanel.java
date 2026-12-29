@@ -696,7 +696,7 @@ public class TreePacksPanel extends IzPanel
                 {
                     java.net.URL url = new java.net.URL(
                             webDir + "/langpacks/" + Resources.PACK_TRANSLATIONS_RESOURCE_NAME + installData.getLocaleISO3());
-                    langPackStream = new WebAccessor(null).openInputStream(url);
+                    langPackStream = new WebAccessor(this).openInputStream(url);
                     messages = new LocaleDatabase(langPackStream, messages, locales);
                     fallback = false;
                 }
