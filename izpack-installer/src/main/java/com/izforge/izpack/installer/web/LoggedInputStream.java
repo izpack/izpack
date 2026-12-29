@@ -40,43 +40,23 @@ import java.io.InterruptedIOException;
 public class LoggedInputStream extends InputStream
 {
     private CountingInputStream is;
-    private DownloadPanel downloader;
-    private volatile boolean cancelled = false;
+    private WebAccessorProgressHandler handler;
     private long lastTime = -1;
     private long lastBytes = -1;
 
-    public void setCancelled(boolean cancel)
-    {
-        cancelled = cancel;
-    }
 
-    public LoggedInputStream(InputStream is, WebAccessor webAccessor)
+    public LoggedInputStream(InputStream is, WebAccessorProgressHandler handler, String url, int contentLength)
     {
         if (is == null)
         {
             throw new RuntimeException("Unable to connect");
         }
         this.is = new CountingInputStream(is);
+        this.handler = handler;
 
-        String sizeStr;
-        if (webAccessor.getContentLength() > 0)
+        if (handler != null)
         {
-            sizeStr = "(" + Pack.toByteUnitsString(webAccessor.getContentLength()) + ")";
-        }
-        else
-        {
-            sizeStr = "";
-        }
-
-        downloader = new DownloadPanel(this);
-        downloader.setTitle("Downloading");
-        downloader.setFileLabel(webAccessor.getUrl() + " " + sizeStr);
-        downloader.setLocationRelativeTo(null);
-        downloader.setVisible(true);
-        if (webAccessor.getContentLength() > 0)
-        {
-            downloader.setProgressMax(webAccessor.getContentLength());
-            downloader.setProgressCurrent(0);
+            handler.start(url, contentLength);
         }
     }
 
@@ -87,8 +67,10 @@ public class LoggedInputStream extends InputStream
 
     public void close() throws IOException
     {
-        downloader.setVisible(false);
-        downloader.dispose();
+        if (handler != null)
+        {
+            handler.finish();
+        }
         is.close();
     }
 
@@ -149,7 +131,10 @@ public class LoggedInputStream extends InputStream
             if (diff > 800)
             {
                 double bps = (double) (bytesRead - lastBytes) / ((double) (diff) / 1000.);
-                downloader.setStatusLabel(Pack.toByteUnitsString(Math.round(bps)) + "/s");
+                if (handler != null)
+                {
+                    handler.reportProgress(Pack.toByteUnitsString(Math.round(bps)) + "/s", (int) bytesRead);
+                }
                 lastTime = currTime;
                 lastBytes = bytesRead;
             }
@@ -159,8 +144,11 @@ public class LoggedInputStream extends InputStream
             lastTime = System.currentTimeMillis();
             lastBytes = bytesRead;
         }
-        downloader.setProgressCurrent((int) bytesRead);
-        if (cancelled)
+        if (handler != null)
+        {
+            handler.reportProgress(null, (int) bytesRead);
+        }
+        if (handler != null && handler.isCancelled())
         {
             throw new InterruptedIOException("Cancelled");
         }

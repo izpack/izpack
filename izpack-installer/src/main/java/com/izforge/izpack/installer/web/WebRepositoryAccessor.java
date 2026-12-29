@@ -60,8 +60,13 @@ public class WebRepositoryAccessor
      */
     public static String getCachedUrl(String url, String tempFolder) throws IOException
     {
+        return getCachedUrl(url, tempFolder, null);
+    }
+
+    public static String getCachedUrl(String url, String tempFolder, java.awt.Component parent) throws IOException
+    {
         byte[] raw = new byte[BUFFER_SIZE];
-        WebAccessor webAccessor = new WebAccessor(null);
+        WebAccessor webAccessor = new WebAccessor(parent);
         URL escapedUrl;
         try
         {
