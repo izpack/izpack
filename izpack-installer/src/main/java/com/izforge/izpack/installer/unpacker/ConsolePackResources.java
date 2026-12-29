@@ -71,6 +71,7 @@ public class ConsolePackResources extends AbstractPackResources
         if (packLocalFile.exists() && packLocalFile.canRead())
         {
             logger.info("Found local pack " + packLocalFile.getAbsolutePath());
+            verifyPack(name, packLocalFile);
         }
         else
         {
@@ -86,6 +87,7 @@ public class ConsolePackResources extends AbstractPackResources
                 packLocalFile = File.createTempFile("izpacktempfile", "jar", new File(tempFolder));
                 InputStream webStream = new URL(packURL).openStream();
                 write(webStream, packLocalFile);
+                verifyPack(name, packLocalFile);
             }
             catch (IOException exception)
             {

@@ -681,6 +681,7 @@
               <exclude>**/PDFLicencePanelTest.java</exclude>
               <exclude>**/DebuggerTest</exclude>
               <exclude>**/InstallationTypePanelTest.java</exclude>
+              <exclude>**/WebAccessorTest.java</exclude>
             </excludes>
           </configuration>
         </plugin>
@@ -917,6 +918,7 @@
                 <include>**/PDFLicencePanelTest.java</include>
                 <include>**/DebuggerTest</include>
                 <include>**/InstallationTypePanelTest.java</include>
+                <include>**/WebAccessorTest.java</include>
               </includes>
             </configuration>
           </plugin>

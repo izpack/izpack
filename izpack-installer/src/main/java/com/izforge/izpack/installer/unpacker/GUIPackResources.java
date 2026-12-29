@@ -56,6 +56,7 @@ public class GUIPackResources extends AbstractPackResources
         if (packLocalFile.exists() && packLocalFile.canRead())
         {
             logger.info("Found local pack " + packLocalFile.getAbsolutePath());
+            verifyPack(name, packLocalFile);
             try {
 
                 path = "jar:" + packLocalFile.toURI().toURL() + "!/packs/pack-" + name;
@@ -73,7 +74,8 @@ public class GUIPackResources extends AbstractPackResources
             try
             {
                 tempFile = WebRepositoryAccessor.getCachedUrl(packURL, tempFolder);
-                packLocalFile = new File(tempFile);
+                packLocalFile = new File(new URL(tempFile).getPath());
+                verifyPack(name, packLocalFile);
             }
             catch (InterruptedIOException exception)
             {

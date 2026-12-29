@@ -144,9 +144,14 @@ public class Pack implements Serializable
     private final List<String> children = new ArrayList<String>();
 
     /**
-     * The pack's image resource identifier. May be {@code null}
+     * The pack image resource identifier. May be {@code null}
      */
     private String imageId;
+
+    /**
+     * SHA-256 digest of the pack.
+     */
+    private String digest;
 
     /**
      * The validators.
@@ -586,6 +591,26 @@ public class Pack implements Serializable
     public String getImageId()
     {
         return imageId;
+    }
+
+    /**
+     * Sets the SHA-256 digest of the pack.
+     *
+     * @param digest the SHA-256 digest
+     */
+    public void setDigest(String digest)
+    {
+        this.digest = digest;
+    }
+
+    /**
+     * Returns the SHA-256 digest of the pack.
+     *
+     * @return the SHA-256 digest. May be {@code null}
+     */
+    public String getDigest()
+    {
+        return digest;
     }
 
     /**
