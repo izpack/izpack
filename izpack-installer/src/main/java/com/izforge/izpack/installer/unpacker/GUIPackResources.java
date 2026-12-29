@@ -1,3 +1,21 @@
+/*
+ * IzPack - Copyright 2026 Julien Ponge, All Rights Reserved.
+ *
+ * http://izpack.org/
+ * http://izpack.codehaus.org/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 package com.izforge.izpack.installer.unpacker;
 
 import com.izforge.izpack.api.data.InstallData;
@@ -45,9 +63,10 @@ public class GUIPackResources extends AbstractPackResources
 
         InstallData installData = getInstallData();
         String baseName = installData.getInfo().getInstallerBase();
-        File installerDir = new File(baseName).getParentFile();
+        File installerDir = getInstallerDirectory();
 
-        baseName = baseName.substring(baseName.lastIndexOf(baseName.contains("\\") ? '\\' :'/') + 1);
+        baseName = baseName
+                .substring(baseName.lastIndexOf(baseName.contains("\\") ? '\\' : '/') + 1);
         String packFileName = baseName + ".pack-" + name + ".jar";
         String path;
 
@@ -56,10 +75,13 @@ public class GUIPackResources extends AbstractPackResources
         if (packLocalFile.exists() && packLocalFile.canRead())
         {
             logger.info("Found local pack " + packLocalFile.getAbsolutePath());
-            try {
+            try
+            {
 
                 path = "jar:" + packLocalFile.toURI().toURL() + "!/packs/pack-" + name;
-            } catch(MalformedURLException exception) {
+            }
+            catch (MalformedURLException exception)
+            {
                 throw new ResourceException("Malformed URL", exception);
             }
         }
@@ -67,8 +89,9 @@ public class GUIPackResources extends AbstractPackResources
         {
             String packURL = webDirURL + "/" + baseName + ".pack-" + name + ".jar";
             logger.info("Downloading remote pack " + packURL);
-            String tempFolder = IoHelper.translatePath(installData.getInfo().getUninstallerPath()
-                    + WEB_TEMP_SUB_PATH, installData.getVariables());
+            String tempFolder = IoHelper.translatePath(
+                    installData.getInfo().getUninstallerPath() + WEB_TEMP_SUB_PATH,
+                    installData.getVariables());
             String tempFile;
             try
             {
@@ -77,7 +100,8 @@ public class GUIPackResources extends AbstractPackResources
             }
             catch (InterruptedIOException exception)
             {
-                throw new ResourceInterruptedException("Retrieval of " + webDirURL + " interrupted", exception);
+                throw new ResourceInterruptedException("Retrieval of " + webDirURL + " interrupted",
+                        exception);
             }
             catch (IOException exception)
             {

@@ -27,8 +27,8 @@ import com.izforge.izpack.api.exception.ResourceInterruptedException;
 import com.izforge.izpack.api.exception.ResourceNotFoundException;
 import com.izforge.izpack.api.resource.Resources;
 
+import java.io.File;
 import java.io.InputStream;
-
 
 /**
  * Abstract implementation of the {@link PackResources} interface.
@@ -127,6 +127,16 @@ public abstract class AbstractPackResources implements PackResources
      * @throws ResourceInterruptedException if resource retrieval is interrupted
      */
     protected abstract InputStream getWebPackStream(String name, String webDirURL);
+
+    /**
+     * Returns the directory to look for packs in before they are downloaded.
+     *
+     * @return the directory the installer is located in
+     */
+    protected File getInstallerDirectory()
+    {
+        return InstallerLocation.getDirectory();
+    }
 
     /**
      * Returns the installation data.
