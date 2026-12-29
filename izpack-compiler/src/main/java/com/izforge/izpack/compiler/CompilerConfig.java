@@ -2574,7 +2574,17 @@ public class CompilerConfig extends Thread
         IXMLElement webDirURL = root.getFirstChildNamed("webdir");
         if (webDirURL != null)
         {
-            info.setWebDirURL(xmlCompilerHelper.requireURLContent(webDirURL).toString());
+            java.net.URL url = xmlCompilerHelper.requireURLContent(webDirURL);
+            if (!url.getProtocol().equalsIgnoreCase("https"))
+            {
+                boolean allowInsecure = xmlCompilerHelper.validateYesNoAttribute(webDirURL, "allowInsecure", false);
+                if (!allowInsecure)
+                {
+                    assertionHelper.parseError(webDirURL, "<webdir> must use https protocol for security reasons. " +
+                            "If you really need insecure http, use allowInsecure=\"true\" attribute.");
+                }
+            }
+            info.setWebDirURL(url.toString());
         }
         String kind = compilerData.getKind();
         if (kind != null)

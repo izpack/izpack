@@ -32,6 +32,7 @@ import com.izforge.izpack.compiler.listener.PackagerListener;
 import com.izforge.izpack.compiler.merge.CompilerPathResolver;
 import com.izforge.izpack.merge.MergeManager;
 import com.izforge.izpack.merge.resolve.MergeableResolver;
+import com.izforge.izpack.util.DigestHelper;
 import com.izforge.izpack.util.NoCloseOutputStream;
 import com.izforge.izpack.util.StreamSupport;
 import org.apache.commons.io.output.CountingOutputStream;
@@ -43,6 +44,9 @@ import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.security.DigestOutputStream;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -88,7 +92,7 @@ public class Packager extends PackagerBase
         this.compilerData = compilerData;
     }
 
-    private JarOutputStream getJarOutputStream(Path jarFile) throws IOException
+    private JarOutputStream getJarOutputStream(Path jarFile, MessageDigest digest) throws IOException
     {
         Files.deleteIfExists(jarFile);
         if (compilerData.isMkdirs())
@@ -96,7 +100,8 @@ public class Packager extends PackagerBase
             Files.createDirectories(jarFile.getParent());
         }
 
-        JarOutputStream jarOutputStream = new JarOutputStream(new BufferedOutputStream(Files.newOutputStream(jarFile)));
+        final OutputStream out = new DigestOutputStream(Files.newOutputStream(jarFile), digest);
+        final JarOutputStream jarOutputStream = new JarOutputStream(new BufferedOutputStream(out));
 
         int level = compilerData.getComprLevel();
         if (level >= 0 && level < 10)
@@ -127,7 +132,7 @@ public class Packager extends PackagerBase
 
         List<PackFile> pack200Files = new ArrayList<>();
 
-        // Force UTF-8 encoding in order to have proper ZipEntry names.
+        // Force UTF-8 encoding to have proper ZipEntry names.
         int packNumber = 0;
         final IXMLElement root = new XMLElementImpl("packs");
 
@@ -141,11 +146,20 @@ public class Packager extends PackagerBase
             final ZipEntry entry;
             final String streamResourceName = "packs/pack-" + pack.getName();
             final JarOutputStream packJar;
+            MessageDigest packDigest = null;
             if (packSeparateJars())
             {
+                try
+                {
+                    packDigest = MessageDigest.getInstance("SHA-256");
+                }
+                catch (NoSuchAlgorithmException e)
+                {
+                    throw new IOException(e);
+                }
                 // TODO REFACTOR : Use a mergeManager for each packages that will be added to the main merger
                 Path jarFile = Paths.get(getInfo().getInstallerBase() + ".pack-" + pack.getName() + ".jar");
-                packJar = getJarOutputStream(jarFile);
+                packJar = getJarOutputStream(jarFile, packDigest);
                 entry = new ZipEntry(streamResourceName);
             }
             else
@@ -229,16 +243,19 @@ public class Packager extends PackagerBase
 
                 // Cleanup
                 packOutputStream.flush();
-                packOutputStream.close();
                 packJar.closeEntry();
             }
             finally
             {
                 packJar.flush();
-                // close pack specific jar if required
+                // close pack-specific jar if required
                 if (packSeparateJars())
                 {
                     packJar.close();
+                    if (packDigest != null)
+                    {
+                        pack.setDigest(DigestHelper.toHexString(packDigest.digest()));
+                    }
                 }
             }
 
@@ -313,5 +330,6 @@ public class Packager extends PackagerBase
     @Override
     public void addConfigurationInformation(IXMLElement data)
     {
+        // no action
     }
 }

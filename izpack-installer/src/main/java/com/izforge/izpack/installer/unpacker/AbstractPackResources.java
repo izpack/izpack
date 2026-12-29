@@ -22,13 +22,17 @@
 package com.izforge.izpack.installer.unpacker;
 
 import com.izforge.izpack.api.data.InstallData;
+import com.izforge.izpack.api.data.Pack;
 import com.izforge.izpack.api.exception.ResourceException;
 import com.izforge.izpack.api.exception.ResourceInterruptedException;
 import com.izforge.izpack.api.exception.ResourceNotFoundException;
 import com.izforge.izpack.api.resource.Resources;
+import com.izforge.izpack.util.DigestHelper;
 
 import java.io.File;
 import java.io.InputStream;
+import java.util.List;
+import java.util.logging.Logger;
 
 
 /**
@@ -38,6 +42,11 @@ import java.io.InputStream;
  */
 public abstract class AbstractPackResources implements PackResources
 {
+    /**
+     * The logger.
+     */
+    private static final Logger logger = Logger.getLogger(AbstractPackResources.class.getName());
+
     /**
      * Temporary directory for web installers.
      */
@@ -128,6 +137,62 @@ public abstract class AbstractPackResources implements PackResources
      * @throws ResourceInterruptedException if resource retrieval is interrupted
      */
     protected abstract InputStream getWebPackStream(String name, String webDirURL);
+
+    /**
+     * Verifies a pack file.
+     *
+     * @param name the pack name
+     * @param file the pack file
+     * @throws ResourceException if verification fails or an error occurs
+     */
+    protected void verifyPack(String name, File file)
+    {
+        Pack pack = getPack(name);
+        if (pack != null && pack.getDigest() != null)
+        {
+            try
+            {
+                logger.info("Verifying pack: " + name);
+                String digest = DigestHelper.calculateDigest(file, "SHA-256");
+                if (!digest.equalsIgnoreCase(pack.getDigest()))
+                {
+                    logger.severe("Pack verification failed for: " + name + ". Expected: " + pack.getDigest()
+                            + ", got: " + digest);
+                    throw new ResourceException("Pack verification failed for: " + name);
+                }
+            }
+            catch (ResourceException exception)
+            {
+                throw exception;
+            }
+            catch (Exception exception)
+            {
+                throw new ResourceException("Failed to verify pack: " + name, exception);
+            }
+        }
+    }
+
+    /**
+     * Returns a pack by name.
+     *
+     * @param name the pack name
+     * @return the pack, or {@code null} if it cannot be found
+     */
+    protected Pack getPack(String name)
+    {
+        List<Pack> packs = installData.getAllPacks();
+        if (packs != null)
+        {
+            for (Pack pack : packs)
+            {
+                if (pack.getName().equals(name))
+                {
+                    return pack;
+                }
+            }
+        }
+        return null;
+    }
 
     /**
      * Returns the directory to look for packs in before they are downloaded.
