@@ -64,8 +64,8 @@ public final class XMLAccess
                 "http://xml.org/sax/features/external-general-entities", false);
         setFeature(factory, DocumentBuilderFactory::setFeature,
                 "http://xml.org/sax/features/external-parameter-entities", false);
-        factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "");
-        factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
+        setAttribute(factory, XMLConstants.ACCESS_EXTERNAL_DTD, "");
+        setAttribute(factory, XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
         factory.setXIncludeAware(false);
         factory.setExpandEntityReferences(false);
         return factory;
@@ -107,6 +107,18 @@ public final class XMLAccess
     }
 
     private static void setAttribute(TransformerFactory factory, String name, Object value)
+    {
+        try
+        {
+            factory.setAttribute(name, value);
+        }
+        catch (Exception e)
+        {
+            LOGGER.log(Level.WARNING, String.format("Failed attribute %s to %s", name, value), e);
+        }
+    }
+
+    private static void setAttribute(DocumentBuilderFactory factory, String name, Object value)
     {
         try
         {
