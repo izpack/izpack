@@ -1,3 +1,21 @@
+/*
+ * IzPack - Copyright 2027 Julien Ponge, All Rights Reserved.
+ *
+ * http://izpack.org/
+ * http://izpack.codehaus.org/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 package com.izforge.izpack.panels.treepacks;
 
 import java.awt.Color;
@@ -96,8 +114,8 @@ public class TreePacksPanel extends IzPanel
      * @param locales     the supported locales
      * @param factory     the factory for creating {@link PackValidator} instances
      */
-    public TreePacksPanel(Panel panel, InstallerFrame parent, GUIInstallData installData, Resources resources,
-                          Locales locales, ObjectFactory factory)
+    public TreePacksPanel(Panel panel, InstallerFrame parent, GUIInstallData installData,
+            Resources resources, Locales locales, ObjectFactory factory)
     {
         super(panel, parent, installData, resources);
         this.factory = factory;
@@ -154,10 +172,10 @@ public class TreePacksPanel extends IzPanel
      * @return the created label
      */
     private JLabel createLabel(String msgId, String iconId, GridBagLayout layout,
-                                 GridBagConstraints constraints)
+            GridBagConstraints constraints)
     {
-        JLabel label = LabelFactory.create(getString(msgId), parent.getIcons()
-                .get(iconId), TRAILING);
+        JLabel label = LabelFactory.create(getString(msgId), parent.getIcons().get(iconId),
+                TRAILING);
         if (layout != null && constraints != null)
         {
             layout.addLayoutComponent(label, constraints);
@@ -177,7 +195,8 @@ public class TreePacksPanel extends IzPanel
      * @param constraints constraints to be used
      * @return the created (right) label
      */
-    private JLabel createPanelWithLabel(String msgId, GridBagLayout layout, GridBagConstraints constraints)
+    private JLabel createPanelWithLabel(String msgId, GridBagLayout layout,
+            GridBagConstraints constraints)
     {
         JPanel panel = new JPanel();
         JLabel label = new JLabel();
@@ -208,7 +227,7 @@ public class TreePacksPanel extends IzPanel
      * @return the created text area
      */
     private JTextArea createTextArea(String msgId, JScrollPane scroller, GridBagLayout layout,
-                                       GridBagConstraints constraints)
+            GridBagConstraints constraints)
     {
         JTextArea area = new JTextArea();
         area.setAlignmentX(LEFT_ALIGNMENT);
@@ -253,7 +272,7 @@ public class TreePacksPanel extends IzPanel
      * @return
      */
     private JTree createPacksTree(int width, JScrollPane scroller, GridBagLayout layout,
-                                    GridBagConstraints constraints)
+            GridBagConstraints constraints)
     {
         JTree tree = new JTree(populateTreePacks(null));
         packsTree = tree;
@@ -270,7 +289,8 @@ public class TreePacksPanel extends IzPanel
         scroller.setViewportView(tree);
         scroller.setAlignmentX(LEFT_ALIGNMENT);
         scroller.getViewport().setBackground(Color.white);
-        scroller.setPreferredSize(new Dimension(width, (this.installData.guiPrefs.height / 3 + 30)));
+        scroller.setPreferredSize(
+                new Dimension(width, (this.installData.guiPrefs.height / 3 + 30)));
 
         if (layout != null && constraints != null)
         {
@@ -291,8 +311,8 @@ public class TreePacksPanel extends IzPanel
     }
 
     /**
-     * Show required space necessary to install the selected packs.
-     * Update the required space label to the appropriate value.
+     * Show required space necessary to install the selected packs. Update the required space label
+     * to the appropriate value.
      */
     private void updateRequiredSpaceLabel()
     {
@@ -304,9 +324,11 @@ public class TreePacksPanel extends IzPanel
 
     private long getAvailableBytes()
     {
-        return IoHelper.getFreeSpace(IoHelper.existingParent(
-                new File(InstallPathHelper.getPath(installData))).getAbsolutePath());
+        return IoHelper.getFreeSpace(
+                IoHelper.existingParent(new File(InstallPathHelper.getPath(installData)))
+                        .getAbsolutePath());
     }
+
     /**
      * Show the amount of free space available for the installation path.
      */
@@ -338,13 +360,11 @@ public class TreePacksPanel extends IzPanel
     {
         packsModel.updatePacksToInstall();
         long freeBytes = getAvailableBytes();
-        if (IoHelper.supported("getFreeSpace")
-                && freeBytes >= 0
+        if (IoHelper.supported("getFreeSpace") && freeBytes >= 0
                 && freeBytes <= packsModel.getTotalByteSize())
         {
-            JOptionPane.showMessageDialog(
-                this, getString("PacksPanel.notEnoughSpace"), getString("installer.error"),
-                                 JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, getString("PacksPanel.notEnoughSpace"),
+                    getString("installer.error"), JOptionPane.ERROR_MESSAGE);
             return false;
         }
         for (Pack pack : this.installData.getAvailablePacks())
@@ -376,7 +396,6 @@ public class TreePacksPanel extends IzPanel
     {
         new PacksPanelAutomationHelper().createInstallationRecord(this.installData, panelRoot);
     }
-
 
     /**
      * This method tries to resolve the localized name of the given pack. If this is not possible,
@@ -432,8 +451,8 @@ public class TreePacksPanel extends IzPanel
     }
 
     /**
-     * Helper function for updateViewFromModel() - runs the recursion
-     * Update our checkboxes based on the packs model.
+     * Helper function for updateViewFromModel() - runs the recursion Update our checkboxes based on
+     * the packs model.
      *
      * @param rootNode
      */
@@ -449,7 +468,8 @@ public class TreePacksPanel extends IzPanel
             int childRowIndex = getRowIndex((Pack) nodePack);
             if (childRowIndex >= 0)
             {
-                PacksModel.CbSelectionState state = (PacksModel.CbSelectionState) packsModel.getValueAt(childRowIndex, 0);
+                PacksModel.CbSelectionState state = (PacksModel.CbSelectionState) packsModel
+                        .getValueAt(childRowIndex, 0);
                 node.setEnabled(state.isSelectable());
 
                 node.setPartial(packsModel.isPartiallyChecked(childRowIndex));
@@ -474,8 +494,7 @@ public class TreePacksPanel extends IzPanel
     }
 
     /**
-     * Initialize tree model structures
-     * TODO: treeData does not need to be a class variable
+     * Initialize tree model structures TODO: treeData does not need to be a class variable
      */
     private Map<String, List<String>> createTreeData()
     {
@@ -532,7 +551,8 @@ public class TreePacksPanel extends IzPanel
             String list = "";
             if (dep != null)
             {
-                list += (messages == null) ? "Dependencies: " : messages.get("PacksPanel.dependencies");
+                list += (messages == null) ? "Dependencies: "
+                        : messages.get("PacksPanel.dependencies");
             }
             for (int j = 0; dep != null && j < dep.size(); j++)
             {
@@ -545,7 +565,8 @@ public class TreePacksPanel extends IzPanel
             }
 
             // add the list of the packs to be excluded
-            String excludesList = (messages == null) ? "Excludes: " : messages.get("PacksPanel.excludes");
+            String excludesList = (messages == null) ? "Excludes: "
+                    : messages.get("PacksPanel.excludes");
             int numExcludes = 0;
             int i = getRowIndex(pack);
             if (pack.getExcludeGroup() != null)
@@ -584,8 +605,7 @@ public class TreePacksPanel extends IzPanel
     }
 
     /**
-     * Reads the available packs and creates the JTree structure based on
-     * the parent definitions.
+     * Reads the available packs and creates the JTree structure based on the parent definitions.
      *
      * @param parent
      * @return
@@ -619,7 +639,8 @@ public class TreePacksPanel extends IzPanel
                     links.add(populateTreePacks(kidId));
                 }
 
-                CheckBoxNode checkBoxNode = new CheckBoxNode(parent, translated, links.toArray(), true);
+                CheckBoxNode checkBoxNode = new CheckBoxNode(parent, translated, links.toArray(),
+                        true);
                 nameToCheckBox.put(checkBoxNode.getId(), checkBoxNode);
                 checkBoxNode.setPack(pack);
                 checkBoxNode.setTotalSize(pack.getSize());
@@ -648,10 +669,10 @@ public class TreePacksPanel extends IzPanel
     }
 
     /*
-    * (non-Javadoc)
-    *
-    * @see com.izforge.izpack.installer.IzPanel#getSummaryBody()
-    */
+     * (non-Javadoc)
+     *
+     * @see com.izforge.izpack.installer.IzPanel#getSummaryBody()
+     */
     @Override
     public String getSummaryBody()
     {
@@ -669,14 +690,14 @@ public class TreePacksPanel extends IzPanel
         return retval.toString();
     }
 
-
     public JTree getTree()
     {
         return packsTree;
     }
 
     /**
-     * Load the regular string from loaclization flies, and optioanlly load strings from LANG_FILE_NAME
+     * Load the regular string from loaclization flies, and optioanlly load strings from
+     * LANG_FILE_NAME
      *
      * @param locales
      * @return strings available for this class
@@ -695,8 +716,9 @@ public class TreePacksPanel extends IzPanel
                 try
                 {
                     java.net.URL url = new java.net.URL(
-                            webDir + "/langpacks/" + Resources.PACK_TRANSLATIONS_RESOURCE_NAME + installData.getLocaleISO3());
-                    langPackStream = new WebAccessor(null).openInputStream(url);
+                            webDir + "/langpacks/" + Resources.PACK_TRANSLATIONS_RESOURCE_NAME
+                                    + installData.getLocaleISO3());
+                    langPackStream = new WebAccessor(this).openInputStream(url);
                     messages = new LocaleDatabase(langPackStream, messages, locales);
                     fallback = false;
                 }
@@ -722,8 +744,8 @@ public class TreePacksPanel extends IzPanel
     }
 
     /**
-     * Synchronize the sizes of the packs based on what is/isn't selected.
-     * This mainly effects any pack that has children.
+     * Synchronize the sizes of the packs based on what is/isn't selected. This mainly effects any
+     * pack that has children.
      */
     private void syncPackSizes()
     {
@@ -733,16 +755,16 @@ public class TreePacksPanel extends IzPanel
         for (Pack pack : packsModel.getVisiblePacks())
         {
             bytes = pack.getSize();
-            if(pack.hasChildren())
+            if (pack.hasChildren())
             {
-                for(String childPackName : pack.getChildren())
+                for (String childPackName : pack.getChildren())
                 {
                     Pack childPack = packsModel.getPack(childPackName);
                     int row = packsModel.getNameToRow().get(childPackName);
 
                     if (packsModel.isChecked(row) || packsModel.isPartiallyChecked(row))
                     {
-                        bytes += childPack.getSize();//SOMETHING HERE
+                        bytes += childPack.getSize();// SOMETHING HERE
                     }
                 }
             }
@@ -764,10 +786,9 @@ public class TreePacksPanel extends IzPanel
     }
 }
 
-
 /**
- * Controller class which handles the mouse clicks on checkbox nodes. Also
- * contains utility methods to update the sizes and the states of the nodes.
+ * Controller class which handles the mouse clicks on checkbox nodes. Also contains utility methods
+ * to update the sizes and the states of the nodes.
  *
  * @author <a href="vralev@redhat.com">Vladimir Ralev</a>
  * @version $Revision: 1.1 $
@@ -798,9 +819,10 @@ class CheckTreeController extends MouseAdapter
     }
 
     /**
-     * Handle a click event on the JTree.
-     * Update the descriptions and dependencies/excludes if a checkbox or checkbox's text was clicked.
-     * If a checkbox not clicked return null, otherwise return the checkbox that was clicked.
+     * Handle a click event on the JTree. Update the descriptions and dependencies/excludes if a
+     * checkbox or checkbox's text was clicked. If a checkbox not clicked return null, otherwise
+     * return the checkbox that was clicked.
+     * 
      * @param mouseEvent
      * @return {@code CheckBoxNode} if clicked otherwise {@code null}
      */
@@ -821,7 +843,8 @@ class CheckTreeController extends MouseAdapter
         treePacksPanel.updateDependencyArea(selectedNode.getId());
 
         // True is the a checkbox was not clicked
-        if ((mouseEvent.getX() > tree.getPathBounds(path).x + checkWidth) || selectedNode.getPack().isRequired())
+        if ((mouseEvent.getX() > tree.getPathBounds(path).x + checkWidth)
+                || selectedNode.getPack().isRequired())
         {
             return null;
         }

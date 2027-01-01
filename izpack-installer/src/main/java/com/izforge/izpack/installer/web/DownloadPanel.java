@@ -48,9 +48,9 @@ public class DownloadPanel extends JDialog implements ActionListener
 
     String fileText;
 
-    LoggedInputStream lis;
+    GUIWebAccessorProgressHandler handler;
 
-    public DownloadPanel(LoggedInputStream lis)
+    public DownloadPanel(GUIWebAccessorProgressHandler handler)
     {
         Dimension dialogSize = new Dimension(406, 150);
         this.setLayout(null);
@@ -60,7 +60,7 @@ public class DownloadPanel extends JDialog implements ActionListener
         this.setAlwaysOnTop(true);
         this.setResizable(false);
         this.setSize(dialogSize);
-        this.lis = lis;
+        this.handler = handler;
 
         progressBar = new JProgressBar();
         progressBar.setIndeterminate(false);
@@ -89,8 +89,7 @@ public class DownloadPanel extends JDialog implements ActionListener
         statusText = text;
         if (!SwingUtilities.isEventDispatchThread())
         {
-            SwingUtilities.invokeLater(new Runnable()
-            {
+            SwingUtilities.invokeLater(new Runnable() {
                 public void run()
                 {
                     statusLabel.setText(statusText);
@@ -118,8 +117,7 @@ public class DownloadPanel extends JDialog implements ActionListener
 
         if (!SwingUtilities.isEventDispatchThread())
         {
-            SwingUtilities.invokeLater(new Runnable()
-            {
+            SwingUtilities.invokeLater(new Runnable() {
                 public void run()
                 {
                     fileLabel.setText(fileText);
@@ -131,7 +129,10 @@ public class DownloadPanel extends JDialog implements ActionListener
 
     public void actionPerformed(ActionEvent e)
     {
-        lis.setCancelled(true);
+        if (handler != null)
+        {
+            handler.setCancelled(true);
+        }
         this.dispose();
     }
 
