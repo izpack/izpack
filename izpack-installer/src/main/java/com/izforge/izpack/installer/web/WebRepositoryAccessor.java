@@ -30,9 +30,9 @@ import java.net.URISyntaxException;
 import java.net.URL;
 
 /**
- * This class enumerates the availabe packs at the web repository. Parses the config files
- * - install.xml, packsinfo.xml, langpacks and is used to override the static configuration
- * in the installer jar.
+ * This class enumerates the availabe packs at the web repository. Parses the config files -
+ * install.xml, packsinfo.xml, langpacks and is used to override the static configuration in the
+ * installer jar.
  *
  * @author <a href="vralev@redhat.com">Vladimir Ralev</a>
  * @version $Revision: 1.1 $
@@ -50,18 +50,23 @@ public class WebRepositoryAccessor
     private static final int BUFFER_SIZE = 1000000;
 
     /**
-     * First download the jar file. The create the input stream from the
-     * downloaded file. This is because the Jar connection's openInputStream
-     * will blocks until the whole jar in order to unzip it (there is no way
-     * to see the download progress there).
+     * First download the jar file. The create the input stream from the downloaded file. This is
+     * because the Jar connection's openInputStream will blocks until the whole jar in order to
+     * unzip it (there is no way to see the download progress there).
      *
      * @param url the base URL
      * @return the url
      */
     public static String getCachedUrl(String url, String tempFolder) throws IOException
     {
+        return getCachedUrl(url, tempFolder, null);
+    }
+
+    public static String getCachedUrl(String url, String tempFolder, java.awt.Component parent)
+            throws IOException
+    {
         byte[] raw = new byte[BUFFER_SIZE];
-        WebAccessor webAccessor = new WebAccessor(null);
+        WebAccessor webAccessor = new WebAccessor(parent);
         URL escapedUrl;
         try
         {
