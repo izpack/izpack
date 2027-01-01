@@ -32,6 +32,7 @@ import com.izforge.izpack.compiler.listener.PackagerListener;
 import com.izforge.izpack.compiler.merge.CompilerPathResolver;
 import com.izforge.izpack.merge.MergeManager;
 import com.izforge.izpack.merge.resolve.MergeableResolver;
+import com.izforge.izpack.util.DigestHelper;
 import com.izforge.izpack.util.NoCloseOutputStream;
 import com.izforge.izpack.util.StreamSupport;
 import org.apache.commons.compress.java.util.jar.Pack200;
@@ -44,6 +45,9 @@ import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.security.DigestOutputStream;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -56,8 +60,8 @@ import java.util.zip.Deflater;
 import java.util.zip.ZipEntry;
 
 /**
- * The packager class. The packager is used by the compiler to put files into an
- * installer, and create the actual installer files.
+ * The packager class. The packager is used by the compiler to put files into an installer, and
+ * create the actual installer files.
  *
  * @author Julien Ponge
  * @author Chadwick McHenry
@@ -79,16 +83,18 @@ public class Packager extends PackagerBase
      * @param mergeableResolver the mergeable resolver
      * @param compilerData      the compiler data
      */
-    public Packager(Properties properties, PackagerListener listener, JarOutputStream jarOutputStream,
-                    MergeManager mergeManager, CompilerPathResolver pathResolver, MergeableResolver mergeableResolver,
-                    CompilerData compilerData, RulesEngine rulesEngine)
+    public Packager(Properties properties, PackagerListener listener,
+            JarOutputStream jarOutputStream, MergeManager mergeManager,
+            CompilerPathResolver pathResolver, MergeableResolver mergeableResolver,
+            CompilerData compilerData, RulesEngine rulesEngine)
     {
         super(properties, listener, jarOutputStream, mergeManager, pathResolver, mergeableResolver,
                 compilerData, rulesEngine);
         this.compilerData = compilerData;
     }
 
-    private JarOutputStream getJarOutputStream(Path jarFile) throws IOException
+    private JarOutputStream getJarOutputStream(Path jarFile, MessageDigest digest)
+            throws IOException
     {
         Files.deleteIfExists(jarFile);
         if (compilerData.isMkdirs())
@@ -96,13 +102,15 @@ public class Packager extends PackagerBase
             Files.createDirectories(jarFile.getParent());
         }
 
-        JarOutputStream jarOutputStream = new JarOutputStream(new BufferedOutputStream(Files.newOutputStream(jarFile)));
+        final OutputStream out = new DigestOutputStream(Files.newOutputStream(jarFile), digest);
+        final JarOutputStream jarOutputStream = new JarOutputStream(new BufferedOutputStream(out));
 
         int level = compilerData.getComprLevel();
         if (level >= 0 && level < 10)
         {
             jarOutputStream.setLevel(level);
-        } else
+        }
+        else
         {
             jarOutputStream.setLevel(Deflater.BEST_COMPRESSION);
         }
@@ -127,7 +135,7 @@ public class Packager extends PackagerBase
 
         List<PackFile> pack200Files = new ArrayList<>();
 
-        // Force UTF-8 encoding in order to have proper ZipEntry names.
+        // Force UTF-8 encoding to have proper ZipEntry names.
         int packNumber = 0;
         final IXMLElement root = new XMLElementImpl("packs");
 
@@ -136,16 +144,28 @@ public class Packager extends PackagerBase
             final Pack pack = packInfo.getPack();
             pack.setFileSize(0);
 
-            sendMsg("Writing Pack " + packNumber + ": " + pack.getName(), PackagerListener.MSG_VERBOSE);
+            sendMsg("Writing Pack " + packNumber + ": " + pack.getName(),
+                    PackagerListener.MSG_VERBOSE);
 
             final ZipEntry entry;
             final String streamResourceName = "packs/pack-" + pack.getName();
             final JarOutputStream packJar;
+            MessageDigest packDigest = null;
             if (packSeparateJars())
             {
-                // TODO REFACTOR : Use a mergeManager for each packages that will be added to the main merger
-                Path jarFile = Paths.get(getInfo().getInstallerBase() + ".pack-" + pack.getName() + ".jar");
-                packJar = getJarOutputStream(jarFile);
+                try
+                {
+                    packDigest = MessageDigest.getInstance("SHA-256");
+                }
+                catch (NoSuchAlgorithmException e)
+                {
+                    throw new IOException(e);
+                }
+                // TODO REFACTOR : Use a mergeManager for each packages that will be added to the
+                // main merger
+                Path jarFile = Paths
+                        .get(getInfo().getInstallerBase() + ".pack-" + pack.getName() + ".jar");
+                packJar = getJarOutputStream(jarFile, packDigest);
                 entry = new ZipEntry(streamResourceName);
             }
             else
@@ -157,7 +177,8 @@ public class Packager extends PackagerBase
             packJar.putNextEntry(entry);
             packJar.flush(); // flush before we start counting
 
-            try (CountingOutputStream packOutputStream = new CountingOutputStream(new NoCloseOutputStream(packJar)))
+            try (CountingOutputStream packOutputStream = new CountingOutputStream(
+                    new NoCloseOutputStream(packJar)))
             {
                 for (PackFile packFile : packInfo.getPackFiles())
                 {
@@ -173,7 +194,9 @@ public class Packager extends PackagerBase
                     if (linkedPackFile != null && !packSeparateJars())
                     {
                         // Save backreference link
-                        logger.fine("File " + packFile.getTargetPath() + " is a backreference, linked to " + linkedPackFile.getTargetPath());
+                        logger.fine("File " + packFile.getTargetPath()
+                                + " is a backreference, linked to "
+                                + linkedPackFile.getTargetPath());
                         packFile.setLinkedPackFile(linkedPackFile);
                         addFile = false;
                     }
@@ -186,10 +209,12 @@ public class Packager extends PackagerBase
                             /*
                              * Warning!
                              *
-                             * Pack200 archives must be stored in separated streams,
-                             * as the Pack200 unpacker reads the entire stream...
+                             * Pack200 archives must be stored in separated streams, as the Pack200
+                             * unpacker reads the entire stream...
                              *
-                             * See http://java.sun.com/javase/6/docs/api/java/util/jar/Pack200.Unpacker.html
+                             * See
+                             * http://java.sun.com/javase/6/docs/api/java/util/jar/Pack200.Unpacker.
+                             * html
                              */
                             packFile.setStreamResourceName("packs/pack200-" + packFile.getId());
                             packFile.setStreamOffset(0);
@@ -198,21 +223,26 @@ public class Packager extends PackagerBase
                         else
                         {
                             packFile.setStreamResourceName(streamResourceName);
-                            packFile.setStreamOffset(packOutputStream.getByteCount()); // get the position
+                            packFile.setStreamOffset(packOutputStream.getByteCount()); // get the
+                                                                                       // position
 
                             PackCompression comprFormat = getInfo().getCompressionFormat();
-                            CountingOutputStream proxyOutputStream = new CountingOutputStream(new NoCloseOutputStream(packOutputStream));
-                            try (OutputStream finalStream = StreamSupport.compressedOutput(comprFormat, proxyOutputStream))
+                            CountingOutputStream proxyOutputStream = new CountingOutputStream(
+                                    new NoCloseOutputStream(packOutputStream));
+                            try (OutputStream finalStream = StreamSupport
+                                    .compressedOutput(comprFormat, proxyOutputStream))
                             {
                                 long bytesWritten = Files.copy(file, finalStream);
                                 if (bytesWritten != packFile.length())
                                 {
-                                    throw new IOException("File size mismatch when reading " + file);
+                                    throw new IOException(
+                                            "File size mismatch when reading " + file);
                                 }
                             }
                             packFile.setSize(proxyOutputStream.getByteCount());
-                            logger.fine("File " + packFile.getTargetPath() + " added compressed as " + comprFormat.toName()
-                                    + " (" + packFile.length() + " -> " + packFile.size() + " bytes)");
+                            logger.fine("File " + packFile.getTargetPath() + " added compressed as "
+                                    + comprFormat.toName() + " (" + packFile.length() + " -> "
+                                    + packFile.size() + " bytes)");
                         }
 
                         storedFiles.put(file, packFile);
@@ -229,16 +259,19 @@ public class Packager extends PackagerBase
 
                 // Cleanup
                 packOutputStream.flush();
-                packOutputStream.close();
                 packJar.closeEntry();
             }
             finally
             {
                 packJar.flush();
-                // close pack specific jar if required
+                // close pack-specific jar if required
                 if (packSeparateJars())
                 {
                     packJar.close();
+                    if (packDigest != null)
+                    {
+                        pack.setDigest(DigestHelper.toHexString(packDigest.digest()));
+                    }
                 }
             }
 
@@ -267,10 +300,11 @@ public class Packager extends PackagerBase
         {
             try
             {
-                installerJar.putNextEntry(new ZipEntry(RESOURCES_PATH + pack200PackFile.getStreamResourceName()));
+                installerJar.putNextEntry(
+                        new ZipEntry(RESOURCES_PATH + pack200PackFile.getStreamResourceName()));
                 Path tmpfile = Files.createTempFile("izpack-compress", ".pack200");
                 try (OutputStream tmpOut = Files.newOutputStream(tmpfile);
-                     BufferedOutputStream bufferedOut = new BufferedOutputStream(tmpOut))
+                        BufferedOutputStream bufferedOut = new BufferedOutputStream(tmpOut))
                 {
                     CountingOutputStream proxyOutputStream = new CountingOutputStream(bufferedOut);
                     Pack200.Packer packer = createPack200Packer(pack200PackFile);
@@ -282,8 +316,9 @@ public class Packager extends PackagerBase
 
                     Files.copy(tmpfile, installerJar);
 
-                    logger.fine("File " + pack200PackFile.getTargetPath() + " added compressed as Pack 200 ("
-                            + pack200PackFile.length() + " -> " + pack200PackFile.size() + " bytes)");
+                    logger.fine("File " + pack200PackFile.getTargetPath()
+                            + " added compressed as Pack 200 (" + pack200PackFile.length() + " -> "
+                            + pack200PackFile.size() + " bytes)");
                 }
                 finally
                 {
@@ -302,7 +337,7 @@ public class Packager extends PackagerBase
     {
         Pack200.Packer packer = Pack200.newPacker();
         Map<String, String> defaultPackerProperties = packer.properties();
-        Map<String,String> localPackerProperties = packFile.getPack200Properties();
+        Map<String, String> localPackerProperties = packFile.getPack200Properties();
         if (localPackerProperties != null)
         {
             defaultPackerProperties.putAll(localPackerProperties);
@@ -313,5 +348,6 @@ public class Packager extends PackagerBase
     @Override
     public void addConfigurationInformation(IXMLElement data)
     {
+        // no action
     }
 }

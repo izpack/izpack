@@ -23,7 +23,10 @@ package com.izforge.izpack.installer.web;
 
 import javax.swing.*;
 import java.awt.*;
+import java.io.BufferedReader;
+import java.io.IOException;
 import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.net.*;
 import java.util.Locale;
 
@@ -90,9 +93,10 @@ public class WebAccessor
      * Opens a URL connection and returns it's InputStream for the specified URL.
      *
      * @param url the url to open the stream to.
-     * @return an input stream ready to read, or null on failure
+     * @return an input stream ready to read
+     * @throws IOException if the stream cannot be opened
      */
-    public InputStream openInputStream(URL url)
+    public InputStream openInputStream(URL url) throws IOException
     {
         setUrl(url.toExternalForm());
         OPEN_URL:
@@ -133,6 +137,20 @@ public class WebAccessor
 
             // else (exception != null)
             // show proxy dialog until valid values or cancel
+            if (useConsole())
+            {
+                if (!askProxyConsole())
+                {
+                    break OPEN_URL;
+                }
+                continue;
+            }
+
+            if (!useGui())
+            {
+                break;
+            }
+
             JPanel panel = getProxyPanel();
             errorLabel.setText("Unable to connect: " + exception.getMessage());
             while (true)
@@ -185,7 +203,19 @@ public class WebAccessor
 
         if (iStream == null)
         {
-            openerThread.interrupt();
+            if (openerThread != null)
+            {
+                openerThread.interrupt();
+            }
+            if (exception != null)
+            {
+                if (exception instanceof IOException)
+                {
+                    throw (IOException) exception;
+                }
+                throw new IOException("Failed to open " + url, exception);
+            }
+            throw new IOException("Failed to open " + url);
         }
 
         return iStream;
@@ -194,8 +224,7 @@ public class WebAccessor
     private void startOpening(final URL url)
     {
         final WebAccessor webAccessor = this;
-        openerThread = new Thread()
-        {
+        openerThread = new Thread() {
             public void run()
             {
                 iStream = null;
@@ -211,7 +240,7 @@ public class WebAccessor
                         contentLength = htc.getContentLength();
                     }
 
-                    //InputStream iii = echoSocket.getInputStream();
+                    // InputStream iii = echoSocket.getInputStream();
                     InputStream inputStream = connection.getInputStream();
                     iStream = new LoggedInputStream(inputStream, webAccessor); // just to make
 
@@ -233,6 +262,76 @@ public class WebAccessor
             }
         };
         openerThread.start();
+    }
+
+    private boolean useConsole()
+    {
+        return parent == null && (System.console() != null
+                || "true".equalsIgnoreCase(System.getProperty("izpack.console.force")));
+    }
+
+    private boolean useGui()
+    {
+        if (GraphicsEnvironment.isHeadless())
+        {
+            return false;
+        }
+        if (parent != null)
+        {
+            return true;
+        }
+        // If no parent, only use GUI if we are not in a CI environment
+        return System.getenv("CI") == null && System.getenv("GITHUB_ACTIONS") == null;
+    }
+
+    private boolean askProxyConsole()
+    {
+        System.out.println("Proxy Configuration");
+        if (exception != null)
+        {
+            System.out.println("Unable to connect: " + exception.getMessage());
+        }
+        try
+        {
+            BufferedReader reader = new BufferedReader(new InputStreamReader(System.in));
+            String hostDefaultValue = System.getProperty("proxyHost", "");
+            String portDefaultValue = System.getProperty("proxyPort", "");
+
+            System.out.print("Host [" + hostDefaultValue + "]: ");
+            String host = reader.readLine();
+            if (host == null)
+            {
+                return false;
+            }
+            if (host.isEmpty())
+            {
+                host = hostDefaultValue;
+            }
+
+            System.out.print("Port [" + portDefaultValue + "]: ");
+            String port = reader.readLine();
+            if (port == null)
+            {
+                return false;
+            }
+            if (port.isEmpty())
+            {
+                port = portDefaultValue;
+            }
+
+            if (!host.isEmpty() && !port.isEmpty())
+            {
+                System.setProperty("proxySet", "true");
+                System.setProperty("proxyHost", host);
+                System.setProperty("proxyPort", port);
+                return true;
+            }
+        }
+        catch (IOException e)
+        {
+            return false;
+        }
+        return false;
     }
 
     /**
@@ -295,6 +394,37 @@ public class WebAccessor
         return passwordPanel;
     }
 
+    private PasswordAuthentication askPasswordConsole(String prompt, InetAddress addr)
+    {
+        System.out.println("Enter Password");
+        if (addr != null)
+        {
+            prompt += " (" + addr.getHostName() + ")";
+        }
+        System.out.println(prompt);
+        try
+        {
+            BufferedReader reader = new BufferedReader(new InputStreamReader(System.in));
+            System.out.print("Name: ");
+            String name = reader.readLine();
+            if (name == null)
+            {
+                return null;
+            }
+            System.out.print("Password: ");
+            String password = reader.readLine();
+            if (password == null)
+            {
+                return null;
+            }
+            return new PasswordAuthentication(name, password.toCharArray());
+        }
+        catch (IOException e)
+        {
+            return null;
+        }
+    }
+
     /**
      * Authenticates via dialog when needed.
      */
@@ -303,6 +433,14 @@ public class WebAccessor
 
         public PasswordAuthentication getPasswordAuthentication()
         {
+            if (useConsole())
+            {
+                return askPasswordConsole(getRequestingPrompt(), getRequestingSite());
+            }
+            if (!useGui())
+            {
+                return null;
+            }
             // TODO: i18n
             JPanel panel = getPasswordPanel();
             String prompt = getRequestingPrompt();
@@ -312,8 +450,8 @@ public class WebAccessor
                 prompt += " (" + addr.getHostName() + ")";
             }
             promptLabel.setText(prompt);
-            int result = JOptionPane.showConfirmDialog(parent, panel, "Enter Password", JOptionPane.OK_CANCEL_OPTION,
-                    JOptionPane.QUESTION_MESSAGE);
+            int result = JOptionPane.showConfirmDialog(parent, panel, "Enter Password",
+                    JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE);
             if (result != JOptionPane.OK_OPTION)
             {
                 return null;

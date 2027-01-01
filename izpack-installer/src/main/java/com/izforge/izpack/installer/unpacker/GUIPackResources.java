@@ -1,5 +1,5 @@
 /*
- * IzPack - Copyright 2026 Julien Ponge, All Rights Reserved.
+ * IzPack - Copyright 2026-2027 Julien Ponge, All Rights Reserved.
  *
  * http://izpack.org/
  * http://izpack.codehaus.org/
@@ -75,6 +75,7 @@ public class GUIPackResources extends AbstractPackResources
         if (packLocalFile.exists() && packLocalFile.canRead())
         {
             logger.info("Found local pack " + packLocalFile.getAbsolutePath());
+            verifyPack(name, packLocalFile);
             try
             {
 
@@ -96,7 +97,8 @@ public class GUIPackResources extends AbstractPackResources
             try
             {
                 tempFile = WebRepositoryAccessor.getCachedUrl(packURL, tempFolder);
-                packLocalFile = new File(tempFile);
+                packLocalFile = new File(new URL(tempFile).getPath());
+                verifyPack(name, packLocalFile);
             }
             catch (InterruptedIOException exception)
             {
