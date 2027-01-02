@@ -20,6 +20,7 @@ package com.izforge.izpack.api.data;
 
 import com.izforge.izpack.api.data.binding.OsModel;
 
+import java.io.Serial;
 import java.io.Serializable;
 import java.text.DecimalFormat;
 import java.util.*;
@@ -31,7 +32,7 @@ import java.util.*;
  */
 public class Pack implements Serializable
 {
-
+    @Serial
     private static final long serialVersionUID = -7841139470853935196L;
 
     /**
@@ -40,19 +41,18 @@ public class Pack implements Serializable
     private final String name;
 
     /**
-     * The language pack identifier, used for localising the package display. May be {@code null}.
+     * The language pack identifier, used for localizing the package display. May be {@code null}.
      */
     private String langPackId;
 
     /**
-     * If {@code true}, indicates that the pack files are stored outside of the installation
-     * packages.
+     * If {@code true}, indicates that the pack files are stored outside the installation packages.
      */
     private boolean loose;
 
     /**
      * If {@code true}, all files of the pack will be deleted during uninstallation. If
-     * {@code false} they are only removed if uninstaller force delete option is activated.
+     * {@code false} they are only removed if an uninstaller force delete option is activated.
      */
     private final boolean uninstall;
 
@@ -61,7 +61,7 @@ public class Pack implements Serializable
      * just a named collection of packs to allow for different pack collections to be selected, for
      * example: minimal, default, all.
      */
-    private final Set<String> installGroups = new HashSet<String>();
+    private final Set<String> installGroups = new HashSet<>();
 
     /**
      * All packs in the same excludeGroup are mutually exclusive. The excludeGroup is a string and
@@ -71,7 +71,7 @@ public class Pack implements Serializable
 
     /**
      * The group the pack is associated with. The pack group identifies packs with common
-     * functionality to allow for grouping of packs in a tree in the TargetPanel for example.
+     * functionality to allow for grouping of packs in a tree in the TargetPanel, for example.
      */
     private String group;
 
@@ -139,7 +139,7 @@ public class Pack implements Serializable
     /**
      * Children pack names.
      */
-    private final List<String> children = new ArrayList<String>();
+    private final List<String> children = new ArrayList<>();
 
     /**
      * The pack image resource identifier. May be {@code null}
@@ -154,7 +154,7 @@ public class Pack implements Serializable
     /**
      * The validators.
      */
-    private final List<String> validators = new ArrayList<String>();
+    private final List<String> validators = new ArrayList<>();
 
     /**
      * If {@code true}, denotes that the pack should not be displayed.
@@ -164,22 +164,22 @@ public class Pack implements Serializable
     /**
      * Used for conversions.
      */
-    private final static double KILOBYTES = 1024.0;
+    private static final double KILOBYTES = 1024.0;
 
     /**
      * Used for conversions.
      */
-    private final static double MEGABYTES = 1024.0 * 1024.0;
+    private static final double MEGABYTES = 1024.0 * 1024.0;
 
     /**
      * Used for conversions.
      */
-    private final static double GIGABYTES = 1024.0 * 1024.0 * 1024.0;
+    private static final double GIGABYTES = 1024.0 * 1024.0 * 1024.0;
 
     /**
      * Used for conversions.
      */
-    private final static DecimalFormat formatter = new DecimalFormat("#,###.##");
+    private static final DecimalFormat formatter = new DecimalFormat("#,###.##");
 
     /**
      * The constructor.
@@ -729,9 +729,9 @@ public class Pack implements Serializable
 
     /**
      * Determines what packs to be selected or deselected when this pack is selected. Packs to be
-     * deselected should have their named pre-appended with a "!". Packs to be selected should be
-     * specified by name. Additionally a pack will only be selected or deselected if the condition
-     * is true. The condition is based on weather some pack is selected or deselected.
+     * deselected should have their named pre-appended with a "!". Name should specify packs to be
+     * selected. Additionally, a pack will only be selected or deselected if the condition is true.
+     * The condition is based on weather some pack is selected or deselected.
      *
      * @param names     names of a pack to be selected/deselected separated by a comma
      * @param condition select/deselect a pack when this pack is selected and condition is satisfied
@@ -739,9 +739,9 @@ public class Pack implements Serializable
      */
     public void setOnSelect(String names, String condition)
     {
-        for (String name : names.split(","))
+        for (String namePart : names.split(","))
         {
-            this.onSelectPacks.put(name, condition);
+            this.onSelectPacks.put(namePart, condition);
         }
     }
 
@@ -752,9 +752,9 @@ public class Pack implements Serializable
 
     /**
      * Determines what packs to be selected or deselected when this pack is deselected. Packs to be
-     * deselected should have their named pre-appended with a "!". Packs to be selected should be
-     * specified by name. Additionally a pack will only be selected or deselected if the condition
-     * is true. The condition is based on weather some pack is selected or deselected.
+     * deselected should have their named pre-appended with a "!". Name should specify packs to be
+     * selected. Additionally, a pack will only be selected or deselected if the condition is true.
+     * The condition is based on weather some pack is selected or deselected.
      *
      * @param names     name of a pack to be selected/deselected separated by a comma
      * @param condition select/deselect a pack when this pack is deselected and condition is
@@ -762,9 +762,9 @@ public class Pack implements Serializable
      */
     public void setOnDeselect(String names, String condition)
     {
-        for (String name : names.split(","))
+        for (String namePart : names.split(","))
         {
-            this.onDeselectPacks.put(name, condition);
+            this.onDeselectPacks.put(namePart, condition);
         }
     }
 
@@ -776,6 +776,12 @@ public class Pack implements Serializable
     @Override
     public boolean equals(Object obj)
     {
-        return super.equals(obj) || obj instanceof Pack && name.equals(((Pack) obj).getName());
+        return obj instanceof Pack pack && name.equals(pack.getName());
+    }
+
+    @Override
+    public int hashCode()
+    {
+        return Objects.hashCode(name);
     }
 }

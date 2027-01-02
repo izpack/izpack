@@ -1,5 +1,5 @@
 /*
- * IzPack - Copyright 2001-2012 Julien Ponge, All Rights Reserved.
+ * IzPack - Copyright 2001-2027 Julien Ponge, All Rights Reserved.
  *
  * http://izpack.org/
  * http://izpack.codehaus.org/
@@ -16,7 +16,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.izforge.izpack.compiler.helper;
 
 import java.io.File;
@@ -34,7 +33,7 @@ public class AssertionHelper
 {
     private static final Logger logger = Logger.getLogger(AssertionHelper.class.getName());
 
-    private String parsedFile;
+    private final String parsedFile;
 
     public AssertionHelper(String parsedFile)
     {
@@ -42,60 +41,60 @@ public class AssertionHelper
     }
 
     /**
-     * Create parse error with consistent messages. Includes file name. For use When parent is
+     * Create a parse error with consistent messages. Includes file name. For use when the parent is
      * unknown.
      *
      * @param message Brief message explaining error
      */
-    public void parseError(String message) throws CompilerException
+    public CompilerException parseError(String message)
     {
-        throw new CompilerException(this.parsedFile + ":" + message);
+        return new CompilerException(this.parsedFile + ":" + message);
     }
 
     /**
-     * Create parse error with consistent messages. Includes file name and line # of parent. It is
+     * Create a parse error with consistent messages. Includes file name and line # of parent. It is
      * an error for 'parent' to be null.
      *
-     * @param parent  The element in which the error occured
+     * @param parent  The element in which the error occurred
      * @param message Brief message explaining error
      */
-    public void parseError(IXMLElement parent, String message) throws CompilerException
+    public CompilerException parseError(IXMLElement parent, String message)
     {
-        throw new CompilerException(this.parsedFile + ":" + parent.getLineNr() + ": " + message);
+        return new CompilerException(this.parsedFile + ":" + parent.getLineNr() + ": " + message);
     }
 
     /**
      * Create a chained parse error with consistent messages. Includes file name and line # of
      * parent. It is an error for 'parent' to be null.
      *
-     * @param parent  The element in which the error occured
+     * @param parent  The element in which the error occurred
      * @param message Brief message explaining error
      */
-    public void parseError(IXMLElement parent, String message, Throwable cause)
-            throws CompilerException
+    public CompilerException parseError(IXMLElement parent, String message, Throwable cause)
     {
-        throw new CompilerException(this.parsedFile + ":" + parent.getLineNr() + ": " + message, cause);
+        return new CompilerException(this.parsedFile + ":" + parent.getLineNr() + ": " + message,
+                cause);
     }
 
     /**
      * Create a parse warning with consistent messages. Includes file name and line # of parent. It
      * is an error for 'parent' to be null.
      *
-     * @param parent  The element in which the warning occured
+     * @param parent  The element in which the warning occurred
      * @param message Warning message
      */
     public void parseWarn(IXMLElement parent, String message)
     {
-        logger.warning(this.parsedFile + ":" + parent.getLineNr() + ": " + message);
+        logger.warning(() -> this.parsedFile + ":" + parent.getLineNr() + ": " + message);
     }
 
     /**
-     * Checks whether a File instance is a regular file, exists and is readable. Throws appropriate
+     * Checks whether a File instance is a regular file, exists, and is readable. Throws appropriate
      * CompilerException to report violations of these conditions.
      *
-     * @throws com.izforge.izpack.api.exception.CompilerException
-     *          if the file is either not existing, not a regular file or not
-     *          readable.
+     * @throws com.izforge.izpack.api.exception.CompilerException if the file is either not
+     *                                                            existing, not a regular file, or
+     *                                                            not readable.
      */
     public void assertIsNormalReadableFile(File fileToCheck, String fileDescription)
             throws CompilerException
@@ -104,18 +103,17 @@ public class AssertionHelper
         {
             if (!fileToCheck.exists())
             {
-                throw new CompilerException(fileDescription
-                        + " does not exist: " + fileToCheck);
+                throw new CompilerException(fileDescription + " does not exist: " + fileToCheck);
             }
             if (!fileToCheck.isFile())
             {
-                throw new CompilerException(fileDescription
-                        + " is not a regular file: " + fileToCheck);
+                throw new CompilerException(
+                        fileDescription + " is not a regular file: " + fileToCheck);
             }
             if (!fileToCheck.canRead())
             {
-                throw new CompilerException(fileDescription
-                        + " is not readable by application: " + fileToCheck);
+                throw new CompilerException(
+                        fileDescription + " is not readable by application: " + fileToCheck);
             }
         }
     }

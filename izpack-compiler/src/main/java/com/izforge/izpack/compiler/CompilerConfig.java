@@ -94,11 +94,38 @@ import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
 
-import java.io.*;
+import java.io.BufferedInputStream;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileNotFoundException;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.io.OutputStreamWriter;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.text.ParseException;
-import java.util.*;
-import java.util.logging.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Enumeration;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedList;
+import java.util.List;
+import java.util.Map;
+import java.util.Properties;
+import java.util.Set;
+import java.util.StringTokenizer;
+import java.util.Vector;
+import java.util.logging.ConsoleHandler;
+import java.util.logging.FileHandler;
+import java.util.logging.Handler;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
@@ -145,47 +172,47 @@ public class CompilerConfig extends Thread
     /**
      * List of CompilerListeners which should be called at packaging
      */
-    private final List<CompilerListener> compilerListeners = new ArrayList<CompilerListener>();
+    private final List<CompilerListener> compilerListeners = new ArrayList<>();
 
     /**
-     * Maps condition IDs to XML elements referring to them for checking at the end of compilation
+     * Map condition IDs to XML elements referring to them for checking at the end of compilation
      * whether referenced conditions exist for all elements.
      */
-    private final Map<String, List<IXMLElement>> referencedConditions = new HashMap<String, List<IXMLElement>>();
+    private final Map<String, List<IXMLElement>> referencedConditions = new HashMap<>();
 
     /**
      * Maps condition IDs to XML elements in the UserInputSpec resource referring to them for
      * checking at the end of compilation whether referenced conditions exist for all elements.
      */
-    private final Map<String, List<IXMLElement>> referencedConditionsUserInputSpec = new HashMap<String, List<IXMLElement>>();
+    private final Map<String, List<IXMLElement>> referencedConditionsUserInputSpec = new HashMap<>();
 
     /**
      * Maps condition IDs to XML elements in the AntActionSpec resource referring to them for
      * checking at the end of compilation whether referenced conditions exist for all elements.
      */
-    private final Map<String, List<IXMLElement>> referencedConditionsAntActionSpec = new HashMap<String, List<IXMLElement>>();
+    private final Map<String, List<IXMLElement>> referencedConditionsAntActionSpec = new HashMap<>();
 
     /**
      * Maps condition pack names to XML elements in the AntActionSpec resource referring to them for
      * checking at the end of compilation whether referenced packs exist for all elements.
      */
-    private final Map<String, IXMLElement> referencedPacksAntActionSpec = new HashMap<String, IXMLElement>();
+    private final Map<String, IXMLElement> referencedPacksAntActionSpec = new HashMap<>();
 
     /**
      * Maps condition IDs to XML elements in the ConfigurationActionSpec resource referring to them
      * for checking at the end of compilation whether referenced conditions exist for all elements.
      */
-    private final Map<String, List<IXMLElement>> referencedConditionsConfigurationActionSpec = new HashMap<String, List<IXMLElement>>();
+    private final Map<String, List<IXMLElement>> referencedConditionsConfigurationActionSpec = new HashMap<>();
 
     /**
      * Maps condition pack names to XML elements in the ConfigurationActionSpec resource referring
      * to them for checking at the end of compilation whether referenced packs exist for all
      * elements.
      */
-    private final Map<String, IXMLElement> referencedPacksConfigurationActionSpec = new HashMap<String, IXMLElement>();
+    private final Map<String, IXMLElement> referencedPacksConfigurationActionSpec = new HashMap<>();
 
     /**
-     * UserInputPanel IDs for cross check whether given user input panel referred in the
+     * UserInputPanel IDs for cross-check whether given user input panel referred in the
      * installation descriptor are really defined
      */
     private Set<String> userInputPanelIds;
@@ -394,13 +421,15 @@ public class CompilerConfig extends Thread
                 String conditionId = parseConditionAttribute(installerrequirement);
                 if (conditionId == null)
                 {
-                    assertionHelper.parseError(installerrequirement, "Missing condition attribute");
+                    throw assertionHelper.parseError(installerrequirement,
+                            "Missing condition attribute");
                 }
                 basicInstallerCondition.setCondition(conditionId);
                 String message = installerrequirement.getAttribute("message");
                 if (message == null)
                 {
-                    assertionHelper.parseError(installerrequirement, "Missing message attribute");
+                    throw assertionHelper.parseError(installerrequirement,
+                            "Missing message attribute");
                 }
                 basicInstallerCondition.setMessage(message);
                 installerrequirements.add(basicInstallerCondition);
@@ -574,7 +603,7 @@ public class CompilerConfig extends Thread
                         // pathResolver.getMergeableFromPackageName("com/sun/java/swing/plaf/nimbus");
                         break;
                     default:
-                        assertionHelper.parseError(guiPrefsElement,
+                        throw assertionHelper.parseError(guiPrefsElement,
                                 "Unrecognized Look and Feel: " + lafName);
                     }
                     for (Mergeable mergeable : mergeableList)
@@ -584,7 +613,7 @@ public class CompilerConfig extends Thread
                 }
                 else
                 {
-                    assertionHelper.parseError(guiPrefsElement,
+                    throw assertionHelper.parseError(guiPrefsElement,
                             "Unrecognized Look and Feel: " + lafName);
                 }
             }
@@ -862,7 +891,7 @@ public class CompilerConfig extends Thread
         List<IXMLElement> refPackSets = root.getChildrenNamed("refpackset");
         if (packElements.isEmpty() && refPackElements.isEmpty() && refPackSets.isEmpty())
         {
-            assertionHelper.parseError(root,
+            throw assertionHelper.parseError(root,
                     "<packs> requires a <pack>, <refpack> or <refpackset>");
         }
 
@@ -878,8 +907,8 @@ public class CompilerConfig extends Thread
             String description = xmlCompilerHelper.requireChildNamed(packElement, "description")
                     .getContent();
             boolean hidden = Boolean.parseBoolean(packElement.getAttribute("hidden", "false"));
-            boolean required = hidden ? true
-                    : xmlCompilerHelper.requireYesNoAttribute(packElement, "required");
+            boolean required = hidden
+                    || xmlCompilerHelper.requireYesNoAttribute(packElement, "required");
             if (!required)
             {
                 optionalPacks = true;
@@ -896,7 +925,7 @@ public class CompilerConfig extends Thread
 
             if (required && excludeGroup != null)
             {
-                assertionHelper.parseError(packElement,
+                throw assertionHelper.parseError(packElement,
                         "Pack, which has excludeGroup can not be required.",
                         new Exception("Pack, which has excludeGroup can not be required."));
             }
@@ -1019,7 +1048,7 @@ public class CompilerConfig extends Thread
             }
             if (!dir.isDirectory()) // also tests '.exists()'
             {
-                assertionHelper.parseError(refPackSet,
+                throw assertionHelper.parseError(refPackSet,
                         "Invalid refpackset directory 'dir': " + dir_attr);
             }
 
@@ -1107,7 +1136,7 @@ public class CompilerConfig extends Thread
         }
         catch (Exception e)
         {
-            assertionHelper.parseError(packElement, e.getMessage(), e);
+            throw assertionHelper.parseError(packElement, e.getMessage(), e);
         }
     }
 
@@ -1221,7 +1250,7 @@ public class CompilerConfig extends Thread
             }
             catch (IOException x)
             {
-                assertionHelper.parseError(singleFileNode, x.getMessage(), x);
+                throw assertionHelper.parseError(singleFileNode, x.getMessage(), x);
             }
         }
     }
@@ -1334,14 +1363,14 @@ public class CompilerConfig extends Thread
             addNotNullAttribute(pack200Properties, Pack200.Packer.MODIFICATION_TIME, pack200Element,
                     "modification-time");
             addNotNullAttributeIfTrue(pack200Properties,
-                    Pack200.Packer.CODE_ATTRIBUTE_PFX + "LineNumberTable", Pack200.Packer.STRIP,
-                    pack200Element, "strip-line-numbers");
+                    Pack200.Packer.CODE_ATTRIBUTE_PFX + "LineNumberTable", pack200Element,
+                    "strip-line-numbers");
             addNotNullAttributeIfTrue(pack200Properties,
-                    Pack200.Packer.CODE_ATTRIBUTE_PFX + "LocalVariableTable", Pack200.Packer.STRIP,
-                    pack200Element, "strip-local-variables");
+                    Pack200.Packer.CODE_ATTRIBUTE_PFX + "LocalVariableTable", pack200Element,
+                    "strip-local-variables");
             addNotNullAttributeIfTrue(pack200Properties,
-                    Pack200.Packer.CODE_ATTRIBUTE_PFX + "SourceFile", Pack200.Packer.STRIP,
-                    pack200Element, "strip-source-files");
+                    Pack200.Packer.CODE_ATTRIBUTE_PFX + "SourceFile", pack200Element,
+                    "strip-source-files");
         }
         return pack200Properties;
     }
@@ -1356,15 +1385,15 @@ public class CompilerConfig extends Thread
         }
     }
 
-    private void addNotNullAttributeIfTrue(Map<String, String> map, String key, String value,
-            IXMLElement element, String attrName)
+    private void addNotNullAttributeIfTrue(Map<String, String> map, String key, IXMLElement element,
+            String attrName)
     {
         String attr = element.getAttribute(attrName);
         if (attr != null)
         {
             if (Boolean.parseBoolean(attr))
             {
-                map.put(key, value);
+                map.put(key, Pack200.Packer.STRIP);
             }
         }
     }
@@ -1475,10 +1504,7 @@ public class CompilerConfig extends Thread
         executable.mainClass = mainClass;
         executable.onFailure = onFailure;
         executable.keepFile = keepFile;
-        for (String arg : argsList)
-        {
-            executable.argList.add(arg);
-        }
+        executable.argList.addAll(argsList);
 
         pack.addExecutable(executable);
     }
@@ -1562,7 +1588,7 @@ public class CompilerConfig extends Thread
         for (int j = 0; j < toDo.length; ++j)
         {
             String inex = fileSetElement.getAttribute(toDo[j]);
-            if (inex != null && inex.length() > 0)
+            if (inex != null && !inex.isEmpty())
             { // This is the same "splitting" as ant PatternSet do ...
                 StringTokenizer tokenizer = new StringTokenizer(inex, ", ", false);
                 int newSize = tokenizer.countTokens();
@@ -1653,12 +1679,10 @@ public class CompilerConfig extends Thread
                 throw new CompilerException("Invalid file: " + refXMLFile
                         + ". Selfcontained files can only be of type zip.");
             }
-            ZipFile zip;
-            try
+            try (ZipFile zip = new ZipFile(refXMLFile, ZipFile.OPEN_READ))
             {
-                zip = new ZipFile(refXMLFile, ZipFile.OPEN_READ);
-                ZipEntry specentry = zip.getEntry("META-INF/izpack.xml");
-                specin = zip.getInputStream(specentry);
+                ZipEntry specEntry = zip.getEntry("META-INF/izpack.xml");
+                specin = zip.getInputStream(specEntry);
             }
             catch (IOException e)
             {
@@ -1686,12 +1710,13 @@ public class CompilerConfig extends Thread
                                                                            // namespace prefix
                 || "installation".equalsIgnoreCase(refXMLData.getName()))) // optional without
         {
-            assertionHelper.parseError(refXMLData, "this is not an IzPack XML installation file");
+            throw assertionHelper.parseError(refXMLData,
+                    "this is not an IzPack XML installation file");
         }
         if (!CompilerData.VERSION
                 .equalsIgnoreCase(xmlCompilerHelper.requireAttribute(refXMLData, "version")))
         {
-            assertionHelper.parseError(refXMLData,
+            throw assertionHelper.parseError(refXMLData,
                     "the file version is different from the compiler version");
         }
 
@@ -1881,7 +1906,7 @@ public class CompilerConfig extends Thread
         List<IXMLElement> panels = root.getChildrenNamed("panel");
         if (panels.isEmpty())
         {
-            assertionHelper.parseError(root, "<panels> requires a <panel>");
+            throw assertionHelper.parseError(root, "<panels> requires a <panel>");
         }
 
         // We process each panel markup
@@ -1933,7 +1958,7 @@ public class CompilerConfig extends Thread
             {
                 if (userInputPanelIds == null || !userInputPanelIds.contains(panelId))
                 {
-                    assertionHelper.parseError(panelElement,
+                    throw assertionHelper.parseError(panelElement,
                             "Referred user input panel '" + panelId
                                     + "' has not been defined in resource "
                                     + UserInputPanelSpec.SPEC_FILE_NAME);
@@ -2028,7 +2053,7 @@ public class CompilerConfig extends Thread
         {
             if (configFiles.size() > 1)
             {
-                assertionHelper.parseError(loggingElement,
+                throw assertionHelper.parseError(loggingElement,
                         "Logging configuration by external file may only be used once");
             }
             else if (configFiles.size() == 1)
@@ -2065,7 +2090,7 @@ public class CompilerConfig extends Thread
         {
             if (configFiles != null && !configFiles.isEmpty() && !logFiles.isEmpty())
             {
-                assertionHelper.parseError(loggingElement,
+                throw assertionHelper.parseError(loggingElement,
                         "Logging configuration by external file and log file specification cannot be mixed");
             }
             for (IXMLElement configFileElement : logFiles)
@@ -2168,11 +2193,10 @@ public class CompilerConfig extends Thread
     {
         notifyCompilerListener("addResources", CompilerListener.BEGIN, data);
 
-        // A list of packsLang-files that were defined by the user in the resource-section The key
-        // of
-        // this map is an packsLang-file identifier, e.g. <code>packsLang.xml_eng</code>, the values
-        // are lists of {@link URL} pointing to the concrete packsLang-files. *
-        final Map<String, List<URL>> packsLangUrlMap = new HashMap<String, List<URL>>();
+        // A list of packsLang-files that were defined by the user in the resource-section
+        // The key of this map is a packsLang-file identifier, e.g. <code>packsLang.xml_eng</code>,
+        // the values are lists of {@link URL} pointing to the concrete packsLang-files.
+        final Map<String, List<URL>> packsLangUrlMap = new HashMap<>();
 
         IXMLElement root = data.getFirstChildNamed("resources");
         if (root == null)
@@ -2224,7 +2248,7 @@ public class CompilerConfig extends Thread
                     InputStreamReader reader = new InputStreamReader(originalUrl.openStream(),
                             encoding);
                     OutputStreamWriter writer = new OutputStreamWriter(
-                            new FileOutputStream(recodedFile), "UTF-8");
+                            new FileOutputStream(recodedFile), StandardCharsets.UTF_8);
 
                     char[] buffer = new char[1024];
                     int read;
@@ -2248,7 +2272,7 @@ public class CompilerConfig extends Thread
                 {
                     IXMLParser parser = new XMLParser(false);
                     // this constructor will open the specified url (this is
-                    // why the InputStream is not handled in a similar manner
+                    // why the InputStream is not handled similarly
                     // to the OutputStream)
 
                     IXMLElement xml = parser.parse(originalUrl);
@@ -2300,7 +2324,7 @@ public class CompilerConfig extends Thread
             }
             catch (Exception e)
             {
-                assertionHelper.parseError(resNode, e.getMessage(), e);
+                throw assertionHelper.parseError(resNode, e.getMessage(), e);
             }
             finally
             {
@@ -2403,11 +2427,11 @@ public class CompilerConfig extends Thread
                         String userPanelId = xmlCompilerHelper.requireAttribute(userPanelDef, "id");
                         if (userInputPanelIds == null)
                         {
-                            userInputPanelIds = new HashSet<String>();
+                            userInputPanelIds = new HashSet<>();
                         }
                         if (!userInputPanelIds.add(userPanelId))
                         {
-                            assertionHelper.parseError(userInputSpec,
+                            throw assertionHelper.parseError(userInputSpec,
                                     "Resource " + UserInputPanelSpec.SPEC_FILE_NAME
                                             + ": Duplicate user input panel identifier '"
                                             + userPanelId + "'");
@@ -2421,12 +2445,7 @@ public class CompilerConfig extends Thread
                             if (fieldConditionId != null)
                             {
                                 List<IXMLElement> elList = referencedConditionsUserInputSpec
-                                        .get(fieldConditionId);
-                                if (elList == null)
-                                {
-                                    elList = new ArrayList<IXMLElement>();
-                                    referencedConditionsUserInputSpec.put(fieldConditionId, elList);
-                                }
+                                        .computeIfAbsent(fieldConditionId, k -> new ArrayList<>());
                                 elList.add(fieldDef);
                             }
                             for (IXMLElement fieldSpecDef : fieldDef
@@ -2440,13 +2459,8 @@ public class CompilerConfig extends Thread
                                     if (choiceConditionId != null)
                                     {
                                         List<IXMLElement> elList = referencedConditionsUserInputSpec
-                                                .get(choiceConditionId);
-                                        if (elList == null)
-                                        {
-                                            elList = new ArrayList<IXMLElement>();
-                                            referencedConditionsUserInputSpec.put(choiceConditionId,
-                                                    elList);
-                                        }
+                                                .computeIfAbsent(choiceConditionId,
+                                                        k -> new ArrayList<>());
                                         elList.add(choiceDef);
                                     }
                                 }
@@ -2464,7 +2478,7 @@ public class CompilerConfig extends Thread
                                         }
                                         catch (ClassNotFoundException e)
                                         {
-                                            assertionHelper.parseError(userInputSpec,
+                                            throw assertionHelper.parseError(userInputSpec,
                                                     "Resource " + UserInputPanelSpec.SPEC_FILE_NAME
                                                             + ": Button action class '"
                                                             + actionClassName
@@ -2490,7 +2504,7 @@ public class CompilerConfig extends Thread
                         // Collect referenced packs in AntActionSpec for checking them later
                         if (referencedPacksAntActionSpec.put(packName, packDef) != null)
                         {
-                            assertionHelper.parseError(antActionSpec,
+                            throw assertionHelper.parseError(antActionSpec,
                                     "Resource " + AntActionInstallerListener.SPEC_FILE_NAME
                                             + ": Duplicate pack identifier '" + packName + "'");
                         }
@@ -2502,13 +2516,8 @@ public class CompilerConfig extends Thread
                             if (antCallConditionId != null)
                             {
                                 List<IXMLElement> elList = referencedConditionsAntActionSpec
-                                        .get(antCallConditionId);
-                                if (elList == null)
-                                {
-                                    elList = new ArrayList<IXMLElement>();
-                                    referencedConditionsAntActionSpec.put(antCallConditionId,
-                                            elList);
-                                }
+                                        .computeIfAbsent(antCallConditionId,
+                                                k -> new ArrayList<>());
                                 elList.add(antCallSpecDef);
                             }
                         }
@@ -2530,14 +2539,14 @@ public class CompilerConfig extends Thread
                         // later
                         if (referencedPacksConfigurationActionSpec.put(packName, packDef) != null)
                         {
-                            assertionHelper.parseError(configurationSpec,
+                            throw assertionHelper.parseError(configurationSpec,
                                     "Resource " + ConfigurationInstallerListener.SPEC_FILE_NAME
                                             + ": Duplicate pack identifier '" + packName + "'");
                         }
-                        for (IXMLElement configurationactionDef : packDef.getChildrenNamed(
+                        for (IXMLElement configurationActionDef : packDef.getChildrenNamed(
                                 ConfigurationInstallerListener.CONFIGURATIONACTION_ATTR))
                         {
-                            for (IXMLElement configurableDef : configurationactionDef
+                            for (IXMLElement configurableDef : configurationActionDef
                                     .getChildrenNamed(
                                             ConfigurationInstallerListener.CONFIGURABLE_ATTR))
                             {
@@ -2545,34 +2554,24 @@ public class CompilerConfig extends Thread
                                         ConfigurationInstallerListener.CONDITION_ATTR);
                                 if (configurationConditionId != null)
                                 {
-                                    List<IXMLElement> elList = referencedConditionsConfigurationActionSpec
-                                            .get(configurationConditionId);
-                                    if (elList == null)
-                                    {
-                                        elList = new ArrayList<IXMLElement>();
-                                        referencedConditionsConfigurationActionSpec
-                                                .put(configurationConditionId, elList);
-                                    }
-                                    elList.add(configurableDef);
+                                    referencedConditionsConfigurationActionSpec
+                                            .computeIfAbsent(configurationConditionId,
+                                                    k -> new ArrayList<>())
+                                            .add(configurableDef);
                                 }
                             }
-                            for (IXMLElement configurablesetDef : configurationactionDef
+                            for (IXMLElement configurableSetDef : configurationActionDef
                                     .getChildrenNamed(
                                             ConfigurationInstallerListener.CONFIGURABLESET_ATTR))
                             {
-                                String configurationConditionId = configurablesetDef.getAttribute(
+                                String configurationConditionId = configurableSetDef.getAttribute(
                                         ConfigurationInstallerListener.CONDITION_ATTR);
                                 if (configurationConditionId != null)
                                 {
-                                    List<IXMLElement> elList = referencedConditionsConfigurationActionSpec
-                                            .get(configurationConditionId);
-                                    if (elList == null)
-                                    {
-                                        elList = new ArrayList<IXMLElement>();
-                                        referencedConditionsConfigurationActionSpec
-                                                .put(configurationConditionId, elList);
-                                    }
-                                    elList.add(configurablesetDef);
+                                    referencedConditionsConfigurationActionSpec
+                                            .computeIfAbsent(configurationConditionId,
+                                                    k -> new ArrayList<>())
+                                            .add(configurableSetDef);
                                 }
                             }
                         }
@@ -2599,7 +2598,7 @@ public class CompilerConfig extends Thread
         List<IXMLElement> locals = root.getChildrenNamed("langpack");
         if (locals.isEmpty())
         {
-            assertionHelper.parseError(root, "<locale> requires a <langpack>");
+            throw assertionHelper.parseError(root, "<locale> requires a <langpack>");
         }
 
         // We process each langpack markup
@@ -2707,7 +2706,7 @@ public class CompilerConfig extends Thread
                         "allowInsecure", false);
                 if (!allowInsecure)
                 {
-                    assertionHelper.parseError(webDirURL,
+                    throw assertionHelper.parseError(webDirURL,
                             "<webdir> must use https protocol for security reasons. "
                                     + "If you really need insecure http, use allowInsecure=\"true\" attribute.");
                 }
@@ -2719,7 +2718,7 @@ public class CompilerConfig extends Thread
         {
             if (kind.equalsIgnoreCase(CompilerData.WEB) && webDirURL == null)
             {
-                assertionHelper.parseError(root,
+                throw assertionHelper.parseError(root,
                         "<webdir> required when \"WEB\" installer requested");
             }
             else if (kind.equalsIgnoreCase(CompilerData.STANDARD) && webDirURL != null)
@@ -2777,7 +2776,7 @@ public class CompilerConfig extends Thread
 
         // Check if any temp directories have been specified
         List<IXMLElement> tempdirs = root.getChildrenNamed(TEMP_DIR_ELEMENT_NAME);
-        if (null != tempdirs && tempdirs.size() > 0)
+        if (null != tempdirs && !tempdirs.isEmpty())
         {
             Set<String> tempDirAttributeNames = new HashSet<String>();
             for (IXMLElement tempdir : tempdirs)
@@ -3007,7 +3006,7 @@ public class CompilerConfig extends Thread
         {
             String name = xmlCompilerHelper.requireAttribute(variableNode, "name");
             String value = xmlCompilerHelper.requireAttribute(variableNode, "value");
-            if (variables.contains(name))
+            if (variables.containsKey(name))
             {
                 assertionHelper.parseWarn(variableNode,
                         "Variable '" + name + "' being overwritten");
@@ -3027,7 +3026,7 @@ public class CompilerConfig extends Thread
 
     private int getConfigFileType(String varname, String type) throws CompilerException
     {
-        int filetype = ConfigFileValue.CONFIGFILE_TYPE_OPTIONS;
+        final int filetype;
         if (type != null)
         {
             if (type.equalsIgnoreCase("options"))
@@ -3044,9 +3043,13 @@ public class CompilerConfig extends Thread
             }
             else
             {
-                assertionHelper.parseError("Error in definition of dynamic variable " + varname
-                        + ": Unknown entry type " + type);
+                throw assertionHelper.parseError("Error in definition of dynamic variable "
+                        + varname + ": Unknown entry type " + type);
             }
+        }
+        else
+        {
+            filetype = ConfigFileValue.CONFIGFILE_TYPE_OPTIONS;
         }
         return filetype;
     }
@@ -3099,7 +3102,7 @@ public class CompilerConfig extends Thread
                 else
                 {
                     // unexpected combination of variable attributes
-                    assertionHelper.parseError(
+                    throw assertionHelper.parseError(
                             "Ambiguous environment value definition for dynamic variable " + name);
                 }
             }
@@ -3115,7 +3118,7 @@ public class CompilerConfig extends Thread
                 else
                 {
                     // unexpected combination of variable attributes
-                    assertionHelper.parseError(
+                    throw assertionHelper.parseError(
                             "Ambiguous registry value definition for dynamic variable " + name);
                 }
             }
@@ -3140,7 +3143,7 @@ public class CompilerConfig extends Thread
                 else
                 {
                     // unexpected combination of variable attributes
-                    assertionHelper.parseError(
+                    throw assertionHelper.parseError(
                             "Ambiguous file value definition for dynamic variable " + name);
                 }
             }
@@ -3166,7 +3169,7 @@ public class CompilerConfig extends Thread
                 else
                 {
                     // unexpected combination of variable attributes
-                    assertionHelper.parseError(
+                    throw assertionHelper.parseError(
                             "Ambiguous file value definition for dynamic variable " + name);
                 }
             }
@@ -3192,7 +3195,7 @@ public class CompilerConfig extends Thread
                 else
                 {
                     // unexpected combination of variable attributes
-                    assertionHelper.parseError(
+                    throw assertionHelper.parseError(
                             "Ambiguous file value definition for dynamic variable " + name);
                 }
             }
@@ -3213,7 +3216,7 @@ public class CompilerConfig extends Thread
 
                     if (value.length() <= 0)
                     {
-                        assertionHelper.parseError(
+                        throw assertionHelper.parseError(
                                 "No command given in definition of dynamic variable " + name);
                     }
                     Vector<String> cmd = new Vector<String>();
@@ -3243,14 +3246,14 @@ public class CompilerConfig extends Thread
                     }
                     else
                     {
-                        assertionHelper.parseError("Bad execution type " + exectype
+                        throw assertionHelper.parseError("Bad execution type " + exectype
                                 + " given for dynamic variable " + name);
                     }
                 }
                 else
                 {
                     // unexpected combination of variable attributes
-                    assertionHelper.parseError(
+                    throw assertionHelper.parseError(
                             "Ambiguous execution output value definition for dynamic variable "
                                     + name);
                 }
@@ -3328,7 +3331,7 @@ public class CompilerConfig extends Thread
             }
             catch (Exception e)
             {
-                assertionHelper.parseError(
+                throw assertionHelper.parseError(
                         "Error in definition of dynamic variable " + name + ": " + e.getMessage());
             }
 
@@ -3398,7 +3401,7 @@ public class CompilerConfig extends Thread
                         xmlCompilerHelper.requireAttribute(installerrequirement, "severity"));
                 if (severity == Status.OK)
                 {
-                    assertionHelper.parseError(installerrequirement,
+                    throw assertionHelper.parseError(installerrequirement,
                             "invalid value for attribute \"severity\"");
                 }
 
@@ -3448,7 +3451,8 @@ public class CompilerConfig extends Thread
                     }
                     else
                     {
-                        assertionHelper.parseError(conditionNode, "Error instantiating condition");
+                        throw assertionHelper.parseError(conditionNode,
+                                "Error instantiating condition");
                     }
                 }
                 catch (Exception e)
@@ -3589,7 +3593,8 @@ public class CompilerConfig extends Thread
         OverrideType override = OverrideType.getOverrideTypeFromAttribute(override_val);
         if (override == null)
         {
-            assertionHelper.parseError(fileElement, "invalid value for attribute \"override\"");
+            throw assertionHelper.parseError(fileElement,
+                    "invalid value for attribute \"override\"");
         }
 
         return override;
@@ -3602,7 +3607,7 @@ public class CompilerConfig extends Thread
 
         if (overrideRenameTo != null && override_val == null)
         {
-            assertionHelper.parseError(f,
+            throw assertionHelper.parseError(f,
                     "Attribute \"overrideRenameTo\" requires attribute \"override\" to be set");
         }
 
@@ -3629,7 +3634,7 @@ public class CompilerConfig extends Thread
         Blockable blockable = Blockable.getBlockableFromAttribute(blockable_val);
         if (blockable == null)
         {
-            assertionHelper.parseError(blockableElement,
+            throw assertionHelper.parseError(blockableElement,
                     "invalid value for attribute \"blockable\"");
         }
 
@@ -3781,7 +3786,7 @@ public class CompilerConfig extends Thread
         }
         catch (CompilerException ce)
         {
-            assertionHelper.parseError(fileElement, ce.getMessage());
+            throw assertionHelper.parseError(fileElement, ce.getMessage());
         }
         return (retval);
     }
@@ -3955,14 +3960,14 @@ public class CompilerConfig extends Thread
                     }
                     catch (IllegalArgumentException e)
                     {
-                        assertionHelper.parseError(action, "Invalid value [" + stage
+                        throw assertionHelper.parseError(action, "Invalid value [" + stage
                                 + "] for attribute : " + PanelAction.PANEL_ACTION_STAGE_TAG);
                     }
                 }
             }
             else
             {
-                assertionHelper.parseError(xmlActions, "<" + PanelAction.PANEL_ACTIONS_TAG
+                throw assertionHelper.parseError(xmlActions, "<" + PanelAction.PANEL_ACTIONS_TAG
                         + "> requires a <" + PanelAction.PANEL_ACTION_TAG + ">");
             }
         }
@@ -4011,7 +4016,7 @@ public class CompilerConfig extends Thread
             extractedBaseDir = new File(baseDir, dir_attr);
             if (!extractedBaseDir.exists())
             {
-                assertionHelper.parseError(fileSetNode,
+                throw assertionHelper.parseError(fileSetNode,
                         "Archive does not contain a base directory " + dir_attr);
             }
         }
